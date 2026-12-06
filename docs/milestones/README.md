@@ -33,7 +33,6 @@ None.
 - The cloud repo's catalog workflows cannot build in CI until this repo is pushed and the cloud workspace pins `svalbard-schema` by GitHub URL and tag (07).
 - `revision` is an unchecked string. `minimum_client` is compared as a calver version since 05.
 - M02 was verified on one Mac only. Windows and Linux detection, and CI on all four platforms, run once the repo is pushed and a second reference host is available.
-- Release builds trust no entitlement or catalog key until the production public key is built in (`crates/core/src/trust.rs`).
 - `svalbard deactivate` frees only the current device. A lost device needs its `device_id`, which the `409 device_limit` answer does not carry.
 - No command shows license status yet; `svalbard_core::license::access` decides it for later milestones.
 - Runner archives are placed as downloaded, not extracted: the catalog has no field that says which archives to extract. Needs an additive catalog field (04).
