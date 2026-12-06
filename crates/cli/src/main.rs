@@ -1,8 +1,11 @@
 //! The `svalbard` command.
 
+mod format;
 mod host;
 mod license;
 mod plan;
+mod sync;
+mod verify;
 
 use clap::{Parser, Subcommand};
 
@@ -17,6 +20,8 @@ struct Cli {
 #[derive(Subcommand)]
 enum Command {
     Host(host::Args),
+    Sync(sync::Args),
+    Verify(verify::Args),
     Activate(license::ActivateArgs),
     Deactivate(license::DeactivateArgs),
     Plan(plan::Args),
@@ -25,6 +30,8 @@ enum Command {
 fn main() -> anyhow::Result<()> {
     match Cli::parse().command {
         Command::Host(args) => host::run(&args),
+        Command::Sync(args) => sync::run(&args),
+        Command::Verify(args) => verify::run(&args),
         Command::Activate(args) => license::activate(&args),
         Command::Deactivate(args) => license::deactivate(&args),
         Command::Plan(args) => plan::run(&args),

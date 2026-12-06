@@ -1,19 +1,29 @@
-//! The public keys built into `svalbard`. One key ring verifies catalogs and entitlements.
+//! The public keys built into `svalbard`. One key ring verifies catalogs, entitlements and
+//! the release manifest.
 
 use svalbard_schema::KeyRing;
 
-/// Release builds hold no key until the production key exists. Debug builds trust the
-/// fixture test key `test-1`, so demos and tests run against the fixtures.
+/// Key id and base64 public key of every production key. Empty until the production key
+/// pair exists; adding one needs Mike's approval.
+const PRODUCTION_KEYS: &[(&str, &str)] = &[];
+
+/// The fixture test key. Compiled into debug builds only, so tests and demos run against the
+/// local fixture server while release builds never trust it.
+#[cfg(debug_assertions)]
+const DEBUG_KEYS: &[(&str, &str)] = &[(
+    "test-1",
+    include_str!("../../../fixtures/keys/test-signing.pub"),
+)];
+#[cfg(not(debug_assertions))]
+const DEBUG_KEYS: &[(&str, &str)] = &[];
+
+/// The keys this build trusts.
 pub fn key_ring() -> KeyRing {
-    #[allow(unused_mut)]
     let mut ring = KeyRing::new();
-    #[cfg(debug_assertions)]
-    ring.insert(
-        "test-1",
-        svalbard_schema::verifying_key_from_base64(include_str!(
-            "../../../fixtures/keys/test-signing.pub"
-        ))
-        .expect("the fixture test key is a valid Ed25519 public key"),
-    );
+    for (id, key) in PRODUCTION_KEYS.iter().chain(DEBUG_KEYS) {
+        let key = svalbard_schema::verifying_key_from_base64(key)
+            .expect("built-in public keys are valid");
+        ring.insert(*id, key);
+    }
     ring
 }

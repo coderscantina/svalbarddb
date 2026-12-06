@@ -24,6 +24,22 @@ impl Slot {
     pub fn has_platform_variants(self) -> bool {
         matches!(self, Slot::Runner | Slot::Tool)
     }
+
+    /// The serde name, such as `chat-uncensored`.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Slot::Chat => "chat",
+            Slot::ChatUncensored => "chat-uncensored",
+            Slot::Image => "image",
+            Slot::Video => "video",
+            Slot::Stt => "stt",
+            Slot::Tts => "tts",
+            Slot::Music => "music",
+            Slot::Library => "library",
+            Slot::Tool => "tool",
+            Slot::Runner => "runner",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -48,6 +64,25 @@ pub enum Platform {
     WindowsX64,
     LinuxX64,
     LinuxArm64,
+}
+
+impl Platform {
+    pub const ALL: [Platform; 4] = [
+        Platform::MacosArm64,
+        Platform::WindowsX64,
+        Platform::LinuxX64,
+        Platform::LinuxArm64,
+    ];
+
+    /// The serde name, such as `macos-arm64`.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Platform::MacosArm64 => "macos-arm64",
+            Platform::WindowsX64 => "windows-x64",
+            Platform::LinuxX64 => "linux-x64",
+            Platform::LinuxArm64 => "linux-arm64",
+        }
+    }
 }
 
 /// One catalog entry. The same type reads a curator's TOML source file and an entry of the

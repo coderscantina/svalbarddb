@@ -14,7 +14,8 @@ pub struct Args {
     /// Print only the host profile as JSON.
     #[arg(long)]
     json: bool,
-    /// Compiled catalog JSON to read templates from.
+    /// Signed catalog JSON to read templates from, with its `.sig` next to it, such as a
+    /// kit's `.svalbard/catalog-free.json`.
     #[arg(long, value_name = "FILE")]
     catalog: Option<PathBuf>,
     /// Use a catalog template instead of this machine (needs --catalog).
@@ -91,8 +92,7 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
 }
 
 pub(crate) fn read_catalog(path: &std::path::Path) -> anyhow::Result<Catalog> {
-    let bytes = std::fs::read(path).with_context(|| format!("reading {}", path.display()))?;
-    serde_json::from_slice(&bytes).with_context(|| format!("parsing {}", path.display()))
+    Ok(svalbard_core::catalog::read_verified(path)?.catalog)
 }
 
 fn print_detection(detection: &Detection) {

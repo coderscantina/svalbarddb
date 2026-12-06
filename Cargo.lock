@@ -1442,11 +1442,13 @@ dependencies = [
  "anyhow",
  "clap",
  "rand",
+ "reqwest",
  "serde",
  "serde_json",
  "svalbard-core",
  "svalbard-fixtures",
  "svalbard-schema",
+ "tokio",
 ]
 
 [[package]]
@@ -1454,14 +1456,17 @@ name = "svalbard-core"
 version = "2026.12.0"
 dependencies = [
  "base64 0.22.1",
+ "jiff",
  "rand",
  "reqwest",
  "serde",
  "serde_json",
+ "sha2",
  "svalbard-fixtures",
  "svalbard-schema",
  "sysinfo",
  "thiserror",
+ "tokio",
 ]
 
 [[package]]

@@ -18,7 +18,8 @@ pub struct Args {
     /// Catalog entry ids to put on the kit.
     #[arg(required = true, value_name = "ENTRY")]
     entries: Vec<String>,
-    /// Compiled catalog JSON.
+    /// Signed catalog JSON with its `.sig` next to it, such as a kit's
+    /// `.svalbard/catalog-free.json`.
     #[arg(long, value_name = "FILE")]
     catalog: PathBuf,
     /// Host profile JSON, as `svalbard host --json` writes it. Repeatable.

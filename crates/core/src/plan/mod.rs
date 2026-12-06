@@ -8,7 +8,7 @@ use std::collections::{HashMap, HashSet};
 use svalbard_schema::{
     Catalog, CatalogRef, ClientInfo, Entry, FileRef, FileStatus, HardwareVariant, HostProfile,
     Lock, LockedFile, Platform, PlatformVariant, Selection, Slot, Status, Storage, Tier, Timestamp,
-    Variants,
+    Variants, variant_dir,
 };
 
 #[cfg(test)]
@@ -168,42 +168,6 @@ pub fn hardware_fits(variant: &HardwareVariant, profile: &HostProfile) -> bool {
     at_least(variant.min_vram_gb, profile.vram_gb)
         || at_least(variant.min_unified_gb, profile.unified_gb)
         || (variant.min_vram_gb.is_none() && profile.ram_gb >= variant.min_ram_gb)
-}
-
-/// Kit-relative directory of a variant, per the kit layout contract. `platform` is required
-/// for runner and tool entries.
-fn variant_dir(slot: Slot, entry: &str, variant: &str, platform: Option<Platform>) -> String {
-    let platform = platform.map_or("", platform_name);
-    match slot {
-        Slot::Runner => format!("runners/{platform}/{entry}/{variant}"),
-        Slot::Tool => format!("tools/{platform}/{entry}/{variant}"),
-        Slot::Library => format!("library/{entry}/{variant}"),
-        slot => format!("models/{}/{entry}/{variant}", slot_name(slot)),
-    }
-}
-
-fn platform_name(platform: Platform) -> &'static str {
-    match platform {
-        Platform::MacosArm64 => "macos-arm64",
-        Platform::WindowsX64 => "windows-x64",
-        Platform::LinuxX64 => "linux-x64",
-        Platform::LinuxArm64 => "linux-arm64",
-    }
-}
-
-fn slot_name(slot: Slot) -> &'static str {
-    match slot {
-        Slot::Chat => "chat",
-        Slot::ChatUncensored => "chat-uncensored",
-        Slot::Image => "image",
-        Slot::Video => "video",
-        Slot::Stt => "stt",
-        Slot::Tts => "tts",
-        Slot::Music => "music",
-        Slot::Library => "library",
-        Slot::Tool => "tool",
-        Slot::Runner => "runner",
-    }
 }
 
 /// Plans a new kit. Items are placed greedily in selection order: one that does not fit

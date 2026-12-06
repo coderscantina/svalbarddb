@@ -69,3 +69,32 @@ fn variant_shape_must_match_slot() {
         "{error}"
     );
 }
+
+#[test]
+fn kit_files_follow_the_kit_layout() {
+    let catalog: svalbard_schema::Catalog =
+        serde_json::from_str(include_str!("data/catalog.json")).unwrap();
+    let paths: Vec<String> = catalog.kit_files().map(|file| file.path()).collect();
+    assert!(!paths.is_empty());
+    for path in &paths {
+        assert!(
+            ["models/", "library/", "runners/", "tools/"]
+                .iter()
+                .any(|prefix| path.starts_with(prefix)),
+            "{path}"
+        );
+    }
+    assert_eq!(
+        svalbard_schema::variant_dir(
+            svalbard_schema::Slot::Runner,
+            "llama-cpp",
+            "b5123",
+            Some(svalbard_schema::Platform::WindowsX64)
+        ),
+        "runners/windows-x64/llama-cpp/b5123"
+    );
+    assert_eq!(
+        svalbard_schema::variant_dir(svalbard_schema::Slot::ChatUncensored, "x", "q4", None),
+        "models/chat-uncensored/x/q4"
+    );
+}
