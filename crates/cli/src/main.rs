@@ -2,6 +2,7 @@
 
 mod host;
 mod license;
+mod plan;
 
 use clap::{Parser, Subcommand};
 
@@ -18,6 +19,7 @@ enum Command {
     Host(host::Args),
     Activate(license::ActivateArgs),
     Deactivate(license::DeactivateArgs),
+    Plan(plan::Args),
 }
 
 fn main() -> anyhow::Result<()> {
@@ -25,5 +27,6 @@ fn main() -> anyhow::Result<()> {
         Command::Host(args) => host::run(&args),
         Command::Activate(args) => license::activate(&args),
         Command::Deactivate(args) => license::deactivate(&args),
+        Command::Plan(args) => plan::run(&args),
     }
 }

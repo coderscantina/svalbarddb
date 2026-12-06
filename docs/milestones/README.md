@@ -8,7 +8,7 @@ Mark a milestone complete only after its acceptance criteria pass and an evidenc
 | --- | --- | --- | --- | --- |
 | [01](01-contracts-fixtures.md) | Contracts and fixtures | none | Contract owner | Complete, [evidence](../../evidence/m01-contracts-fixtures.md) |
 | [02](02-workspace-host-detection.md) | Workspace scaffold and host detection | 01 | Client engineer | Complete except the second reference host and CI on four platforms, [evidence](../../evidence/m02-workspace-host-detection.md) |
-| [03](03-planner.md) | Planner | 01, 02 | Client engineer | Not started |
+| [03](03-planner.md) | Planner | 01, 02 | Client engineer | Complete, timing verified on one Mac only, [evidence](../../evidence/m03-planner.md) |
 | [04](04-sync-engine.md) | Sync engine | 01, 02 | Client engineer | Not started |
 | [05](05-update-self-update.md) | Update and self-update | 03, 04 | Client engineer | Not started |
 | [06](06-tui-wizard.md) | TUI wizard | 03, 04 | Client engineer | Not started |
@@ -36,4 +36,6 @@ None.
 - Release builds trust no entitlement or catalog key until the production public key is built in (`crates/core/src/trust.rs`).
 - `svalbard deactivate` frees only the current device. A lost device needs its `device_id`, which the `409 device_limit` answer does not carry.
 - No command shows license status yet; `svalbard_core::license::access` decides it for later milestones.
-- `svalbard host --catalog` reads an unverified catalog file for templates. 04 switches it to the verified, cached catalog.
+- `svalbard host --catalog` and `svalbard plan --catalog` read an unverified catalog file. 04 switches them to the verified, cached catalog.
+- A lock `selection` cannot pin a variant, so the planner's "smaller variant" suggestion cannot be acted on yet. It needs an optional variant on `Selection`, an additive schema change (03).
+- `svalbard plan` estimates `svalbard` build sizes from the running binary until the release manifest gives real ones (05, 10), and plans against the target volume's capacity, not its free space.
