@@ -1487,6 +1487,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "svalbard-release"
+version = "2026.12.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "serde_json",
+ "sha2",
+ "svalbard-core",
+ "svalbard-schema",
+]
+
+[[package]]
 name = "svalbard-schema"
 version = "2026.12.0"
 dependencies = [

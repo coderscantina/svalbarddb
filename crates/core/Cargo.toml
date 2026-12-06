@@ -9,6 +9,10 @@ license.workspace = true
 repository.workspace = true
 publish = false
 
+[features]
+# Trust the fixture test key in release builds too. Only for test releases.
+test-key = []
+
 [dependencies]
 base64.workspace = true
 jiff.workspace = true
