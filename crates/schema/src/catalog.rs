@@ -1,0 +1,209 @@
+use jiff::Timestamp;
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+use crate::kit::Gpu;
+
+/// What an entry is for. A closed set: adding a slot is a schema change.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Slot {
+    Chat,
+    ChatUncensored,
+    Image,
+    Video,
+    Stt,
+    Tts,
+    Music,
+    Library,
+    Tool,
+    Runner,
+}
+
+impl Slot {
+    /// Runner and tool entries ship per-platform builds instead of hardware requirements.
+    pub fn has_platform_variants(self) -> bool {
+        matches!(self, Slot::Runner | Slot::Tool)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Tier {
+    Free,
+    Pro,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Status {
+    Active,
+    Deprecated,
+    Vanished,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Platform {
+    MacosArm64,
+    WindowsX64,
+    LinuxX64,
+    LinuxArm64,
+}
+
+/// One catalog entry. The same type reads a curator's TOML source file and an entry of the
+/// compiled JSON catalog. Deserializing rejects variants whose shape does not match the slot.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", deny_unknown_fields)]
+pub struct Entry {
+    pub id: String,
+    pub slot: Slot,
+    pub name: String,
+    pub summary: String,
+    pub tier: Tier,
+    pub license: String,
+    pub license_url: String,
+    pub redistributable: bool,
+    pub upstream: String,
+    pub status: Status,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub languages: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub region: Option<String>,
+    pub variants: Variants,
+}
+
+impl<'de> Deserialize<'de> for Entry {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let entry = Entry::deserialize(deserializer)?;
+        if entry.variants.is_empty() {
+            return Err(serde::de::Error::custom(format!(
+                "entry {:?} has no variants",
+                entry.id
+            )));
+        }
+        let platform_shaped = matches!(entry.variants, Variants::Platform(_));
+        if platform_shaped != entry.slot.has_platform_variants() {
+            let expected = if entry.slot.has_platform_variants() {
+                "per-platform variants with `platforms`"
+            } else {
+                "hardware variants with `min_ram_gb`, `runners` and `files`"
+            };
+            return Err(serde::de::Error::custom(format!(
+                "entry {:?} in slot {:?} needs {expected}",
+                entry.id, entry.slot
+            )));
+        }
+        Ok(entry)
+    }
+}
+
+impl Serialize for Entry {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        Entry::serialize(self, serializer)
+    }
+}
+
+/// The variants of an entry, strongest first. Runner and tool entries use `Platform`,
+/// every other slot uses `Hardware`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum Variants {
+    Hardware(Vec<HardwareVariant>),
+    Platform(Vec<PlatformVariant>),
+}
+
+impl Variants {
+    pub fn len(&self) -> usize {
+        match self {
+            Variants::Hardware(variants) => variants.len(),
+            Variants::Platform(variants) => variants.len(),
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+}
+
+/// A model, library or other loadable variant with the hardware it needs.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HardwareVariant {
+    pub id: String,
+    pub label: String,
+    pub min_ram_gb: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_vram_gb: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_unified_gb: Option<u32>,
+    pub runners: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tested_profiles: Vec<String>,
+    pub files: Vec<FileRef>,
+}
+
+/// A runner or tool version with one build per platform.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlatformVariant {
+    pub id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    pub platforms: Vec<PlatformBuild>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlatformBuild {
+    pub platform: Platform,
+    pub files: Vec<FileRef>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FileRef {
+    /// Relative to the variant directory on the kit.
+    pub path: String,
+    pub url: String,
+    pub size: u64,
+    /// Lowercase hex.
+    pub sha256: String,
+}
+
+/// A hardware profile template curators test against.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CatalogProfile {
+    pub id: String,
+    pub label: String,
+    pub platform: Platform,
+    pub ram_gb: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vram_gb: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unified_gb: Option<u32>,
+    pub gpu: Gpu,
+}
+
+/// The compiled catalog, published as canonical JSON with a detached signature.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Catalog {
+    pub schema: u32,
+    pub revision: String,
+    pub issued_at: Timestamp,
+    pub tier: Tier,
+    pub entries: Vec<Entry>,
+    pub profiles: Vec<CatalogProfile>,
+    /// Lowercase hex sha256 of revoked license keys, see [`crate::LicenseKey::hash`].
+    pub revoked_licenses: Vec<String>,
+    pub minimum_client: String,
+}
+
+impl Catalog {
+    pub fn is_revoked(&self, license_hash: &str) -> bool {
+        self.revoked_licenses
+            .iter()
+            .any(|hash| hash == license_hash)
+    }
+}

@@ -1,0 +1,109 @@
+{
+  "schema": 1,
+  "revision": "2026.12.06.1",
+  "issued_at": "2026-12-06T12:00:00Z",
+  "tier": "free",
+  "entries": [
+    {
+      "id": "qwen3.8-27b",
+      "slot": "chat",
+      "name": "Qwen 3.8 27B",
+      "summary": "Default chat and coding model.",
+      "tier": "free",
+      "license": "Apache-2.0",
+      "license_url": "https://huggingface.co/qwen/qwen3.8-27b/blob/main/LICENSE",
+      "redistributable": true,
+      "upstream": "https://huggingface.co/qwen/qwen3.8-27b",
+      "status": "active",
+      "variants": [
+        {
+          "id": "q4-k-m",
+          "label": "Q4_K_M + vision",
+          "min_ram_gb": 24,
+          "min_vram_gb": 20,
+          "min_unified_gb": 24,
+          "runners": ["llama-cpp", "mlx-lm"],
+          "tested_profiles": ["m-series-24", "rtx-16-32"],
+          "files": [
+            { "path": "model-q4_k_m.gguf",
+              "url": "https://huggingface.co/qwen/qwen3.8-27b/resolve/0123456789abcdef/model-q4_k_m.gguf",
+              "size": 16500000000,
+              "sha256": "9372c470eeadd5ecd9c3c74c2b3cb633f8e2f2fad799250a0f70d652b6b825e4" },
+            { "path": "mmproj.gguf",
+              "url": "https://huggingface.co/qwen/qwen3.8-27b/resolve/0123456789abcdef/mmproj.gguf",
+              "size": 900000000,
+              "sha256": "2e1f8908b6e645f42f5c6c21ad2f09b17416ec38f6ec6c44e5be71a74563d53d" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wikipedia-en-maxi",
+      "slot": "library",
+      "name": "Wikipedia (English)",
+      "summary": "All English Wikipedia articles with images.",
+      "tier": "free",
+      "license": "CC-BY-SA-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "redistributable": true,
+      "upstream": "https://download.kiwix.org/zim/wikipedia/",
+      "status": "active",
+      "languages": ["en"],
+      "region": "AT",
+      "variants": [
+        {
+          "id": "2026-11",
+          "label": "November 2026",
+          "min_ram_gb": 2,
+          "runners": ["kiwix-serve"],
+          "files": [
+            { "path": "wikipedia_en_all_maxi_2026-11.zim",
+              "url": "https://download.kiwix.org/zim/wikipedia/wikipedia_en_all_maxi_2026-11.zim",
+              "size": 110000000000,
+              "sha256": "12a435ec8454c6d1c90a1d92812b09af11bee711fbe524d56a8f26ea7c5ccee8" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "llama-cpp",
+      "slot": "runner",
+      "name": "llama.cpp",
+      "summary": "Runs GGUF models with llama-server.",
+      "tier": "free",
+      "license": "MIT",
+      "license_url": "https://github.com/ggml-org/llama.cpp/blob/b5123/LICENSE",
+      "redistributable": true,
+      "upstream": "https://github.com/ggml-org/llama.cpp",
+      "status": "active",
+      "variants": [
+        {
+          "id": "b5123",
+          "label": "b5123",
+          "platforms": [
+            { "platform": "macos-arm64",
+              "files": [
+                { "path": "llama-b5123-bin-macos-arm64.zip",
+                  "url": "https://github.com/ggml-org/llama.cpp/releases/download/b5123/llama-b5123-bin-macos-arm64.zip",
+                  "size": 52000000,
+                  "sha256": "bf656334165f15107f37d5c326e59b515900763a1d31febca41d0924e891e841" }
+              ] },
+            { "platform": "windows-x64",
+              "files": [
+                { "path": "llama-b5123-bin-win-x64.zip",
+                  "url": "https://github.com/ggml-org/llama.cpp/releases/download/b5123/llama-b5123-bin-win-x64.zip",
+                  "size": 61000000,
+                  "sha256": "2c161e2d64b3277e9ff4b33f9d5ec0fb7f1335cf072e686c32dcd9f94f7f667c" }
+              ] }
+          ]
+        }
+      ]
+    }
+  ],
+  "profiles": [
+    { "id": "m-series-24", "label": "M-series Mac 24GB", "platform": "macos-arm64", "ram_gb": 24, "unified_gb": 24, "gpu": "apple" },
+    { "id": "rtx-16-32", "label": "RTX 16GB with 32GB RAM", "platform": "windows-x64", "ram_gb": 32, "vram_gb": 16, "gpu": "nvidia" }
+  ],
+  "revoked_licenses": ["2e1f8908b6e645f42f5c6c21ad2f09b17416ec38f6ec6c44e5be71a74563d53d"],
+  "minimum_client": "2026.12.0"
+}

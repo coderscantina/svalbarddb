@@ -1,0 +1,22 @@
+id = "llama-cpp"
+slot = "runner"
+name = "llama.cpp"
+summary = "Runs GGUF models with llama-server."
+tier = "free"
+license = "MIT"
+license_url = "https://github.com/ggml-org/llama.cpp/blob/b5123/LICENSE"
+redistributable = true
+upstream = "https://github.com/ggml-org/llama.cpp"
+status = "active"
+
+[[variants]]
+id = "b5123"
+
+[[variants.platforms]]
+platform = "macos-arm64"
+
+[[variants.platforms.files]]
+path = "llama-b5123-bin-macos-arm64.zip"
+url = "https://github.com/ggml-org/llama.cpp/releases/download/b5123/llama-b5123-bin-macos-arm64.zip"
+size = 52000000
+sha256 = "bf656334165f15107f37d5c326e59b515900763a1d31febca41d0924e891e841"

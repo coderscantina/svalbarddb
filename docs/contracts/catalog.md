@@ -53,7 +53,7 @@ size = 16500000000
 sha256 = "<hex>"
 ```
 
-Runner entries use `slot = "runner"` and replace `min_*` with per-platform builds:
+Runner entries use `slot = "runner"` and replace `min_*`, `runners`, `tested_profiles` and `files` with per-platform builds. Tool entries (`slot = "tool"`) use the same shape, since tools install per platform. `label` is optional on these variants:
 
 ```toml
 [[variants]]
@@ -89,7 +89,7 @@ A variant fits a host profile when the profile's dedicated VRAM is at least `min
   "issued_at": "2026-12-06T12:00:00Z",
   "tier": "free",
   "entries": [ { "...": "the TOML entry as JSON" } ],
-  "profiles": [ { "id": "m-series-24", "label": "M-series Mac 24GB", "platform": "macos-arm64", "ram_gb": 24, "unified_gb": 24 } ],
+  "profiles": [ { "id": "m-series-24", "label": "M-series Mac 24GB", "platform": "macos-arm64", "ram_gb": 24, "unified_gb": 24, "gpu": "apple" } ],
   "revoked_licenses": [ "<sha256 of license key>" ],
   "minimum_client": "2026.12.0"
 }
@@ -98,10 +98,12 @@ A variant fits a host profile when the profile's dedicated VRAM is at least `min
 - The free catalog holds `tier = "free"` entries. The Pro catalog holds all entries. Both carry the same `profiles` and `revoked_licenses`.
 - `revoked_licenses` lists hashes, never keys. See the [entitlement contract](entitlement.md).
 - `minimum_client` makes older `svalbard` builds update themselves before applying the catalog.
+- A catalog profile has the [host profile](kit-layout.md#host-profiles) fields except `template`. `vram_gb` and `unified_gb` are omitted when absent.
+- Optional entry and variant fields (`languages`, `region`, `min_vram_gb`, `min_unified_gb`, `tested_profiles`, runner `label`) are omitted when absent, never `null`. Timestamps are RFC 3339 in UTC.
 
 ## Signing
 
-The compiled JSON is serialized canonically (sorted keys, no whitespace) and signed with Ed25519. It is published as `catalog-<tier>.json` with a detached `catalog-<tier>.json.sig` (base64). `svalbard` verifies against the public keys built into the binary and refuses unsigned or badly signed catalogs. The same key pair signs the self-update release manifest.
+The compiled JSON is serialized canonically (sorted keys, no whitespace) and signed with Ed25519. It is published as `catalog-<tier>.json` with a detached `catalog-<tier>.json.sig` (base64). `svalbard` verifies against the public keys built into the binary and refuses unsigned or badly signed catalogs. The published file is exactly the signed canonical bytes: `svalbard` verifies those bytes against each built-in key before it parses them. Keys are sorted by their UTF-8 bytes, and the `.sig` file is standard padded base64 of the 64-byte signature. The same key pair signs the self-update release manifest.
 
 ## Upstream status
 
