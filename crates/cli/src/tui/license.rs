@@ -40,6 +40,10 @@ impl State {
     pub fn typing(&self) -> bool {
         self.focus == 0
     }
+
+    fn is_done(&self) -> bool {
+        matches!(self.status, Status::Done(_))
+    }
 }
 
 /// An activation error worded as `svalbard activate` words it.
@@ -110,6 +114,20 @@ impl App {
             Err(error) => Status::Failed(error),
         };
         self.refresh_pro();
+        if self.license.is_done() && !self.catalog_url_given() {
+            // Pro entries live in the Pro catalog, which the licensing API hands out.
+            let config_dir = self.config.config_dir.clone();
+            let kit = self
+                .storage
+                .resolved
+                .as_ref()
+                .map_or_else(|| config_dir.clone(), |resolved| resolved.kit.clone());
+            self.queue(Task::FetchProCatalog {
+                api: self.config.api.clone(),
+                config_dir,
+                kit,
+            });
+        }
     }
 
     /// `svalbard activate` with the same key, kit and API.

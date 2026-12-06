@@ -5,7 +5,7 @@
 <rect x="100.80000000000001" y="0" width="42" height="18" fill="#333333"/>
 <text xml:space="preserve" x="100.80000000000001" y="14" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#ffffff" font-weight="bold"> Kit </text>
 <text xml:space="preserve" x="0" y="50" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#333333"> Kit at </text>
-<text xml:space="preserve" x="67.2" y="50" textLength="672" lengthAdjust="spacingAndGlyphs" fill="#333333" font-weight="bold">/var/folders/2_/vp34lpn54jb98yk33ns76sc80000gn/T/svalbard-wizard-render-3297/kit</text>
+<text xml:space="preserve" x="67.2" y="50" textLength="680.4" lengthAdjust="spacingAndGlyphs" fill="#333333" font-weight="bold">/var/folders/2_/vp34lpn54jb98yk33ns76sc80000gn/T/svalbard-wizard-render-13214/kit</text>
 <text xml:space="preserve" x="8.4" y="86" textLength="117.60000000000001" lengthAdjust="spacingAndGlyphs" fill="#333333" fill-opacity="0.6">  Catalog     </text>
 <text xml:space="preserve" x="126" y="86" textLength="882" lengthAdjust="spacingAndGlyphs" fill="#333333">free, revision 2026.12.06.1                                                                              </text>
 <text xml:space="preserve" x="8.4" y="104" textLength="117.60000000000001" lengthAdjust="spacingAndGlyphs" fill="#333333" fill-opacity="0.6">  Profiles    </text>
@@ -21,10 +21,12 @@
 <text xml:space="preserve" x="8.4" y="212" textLength="58.800000000000004" lengthAdjust="spacingAndGlyphs" fill="#333333" font-weight="bold">Actions</text>
 <rect x="8.4" y="216" width="33.6" height="18" fill="#0598bc"/>
 <text xml:space="preserve" x="8.4" y="230" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#ffffff">  › </text>
-<rect x="42" y="216" width="210" height="18" fill="#333333"/>
-<text xml:space="preserve" x="42" y="230" textLength="210" lengthAdjust="spacingAndGlyphs" fill="#ffffff">Verify every file offline</text>
+<rect x="42" y="216" width="142.8" height="18" fill="#333333"/>
+<text xml:space="preserve" x="42" y="230" textLength="142.8" lengthAdjust="spacingAndGlyphs" fill="#ffffff">Check for updates</text>
 <text xml:space="preserve" x="8.4" y="248" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#0598bc">  › </text>
-<text xml:space="preserve" x="42" y="248" textLength="966" lengthAdjust="spacingAndGlyphs" fill="#333333">Plan a new kit in another folder                                                                                   </text>
+<text xml:space="preserve" x="42" y="248" textLength="966" lengthAdjust="spacingAndGlyphs" fill="#333333">Verify every file offline                                                                                          </text>
+<text xml:space="preserve" x="8.4" y="266" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#0598bc">  › </text>
+<text xml:space="preserve" x="42" y="266" textLength="966" lengthAdjust="spacingAndGlyphs" fill="#333333">Plan a new kit in another folder                                                                                   </text>
 <text xml:space="preserve" x="8.4" y="644" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#333333" font-weight="bold">↑↓</text>
 <text xml:space="preserve" x="25.200000000000003" y="644" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#333333" fill-opacity="0.6"> move   </text>
 <text xml:space="preserve" x="92.4" y="644" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#333333" font-weight="bold">enter</text>

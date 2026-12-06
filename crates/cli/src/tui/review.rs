@@ -8,10 +8,11 @@ use ratatui::widgets::{Paragraph, Wrap};
 
 use super::app::{App, Screen};
 use super::sync;
-use super::ui::{accent, bold, dim, heading};
+use super::ui::{accent, bold, dim, heading, warn};
 use super::worker::Task;
 use crate::host::kebab_name;
 use crate::plan::bytes_text;
+use svalbard_schema::Tier;
 
 #[derive(Default)]
 pub struct State {
@@ -204,6 +205,16 @@ pub fn render(app: &App, frame: &mut Frame, area: Rect) {
             Span::styled("  $ ", dim()),
             Span::styled(command, accent()),
         ]));
+    }
+    if app
+        .signed()
+        .is_some_and(|signed| signed.catalog.tier == Tier::Pro)
+        && !app.catalog_url_given()
+    {
+        lines.push(Line::styled(
+            "The plan uses the Pro catalog, whose URL is short-lived. The commands above plan from the free catalog and cannot reproduce Pro entries.",
+            warn(),
+        ));
     }
     lines.push(Line::raw(""));
     lines.push(Line::styled(

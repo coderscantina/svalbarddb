@@ -11,12 +11,15 @@ use svalbard_core::storage::Volume;
 use svalbard_schema::{HostProfile, Platform, Selection, Timestamp};
 
 use super::worker::{Msg, Task};
-use super::{kit, license, profiles, review, slots, storage, sync};
+use super::{kit, license, profiles, review, slots, storage, sync, update};
 use crate::plan::{has_pro, kit_id};
 
 /// What the wizard needs from the machine it runs on. Tests pass their own.
 pub struct Config {
+    /// The catalog to plan from: the `--catalog-url` or the default.
     pub catalog_url: String,
+    /// Whether `catalog_url` came from the user. Without it Pro kits ask the licensing API.
+    pub catalog_url_given: bool,
     pub api: String,
     /// The `--kit` folder.
     pub kit: Option<PathBuf>,
@@ -39,6 +42,7 @@ pub enum Screen {
     Sync,
     License,
     Kit,
+    Update,
 }
 
 impl Screen {
@@ -60,6 +64,7 @@ impl Screen {
             Screen::Sync => "Sync",
             Screen::License => "License",
             Screen::Kit => "Kit",
+            Screen::Update => "Update",
         }
     }
 }
@@ -90,6 +95,7 @@ pub struct App {
     pub(super) license: license::State,
     pub(super) sync: Option<sync::State>,
     pub(super) kit: Option<kit::State>,
+    pub(super) update: Option<update::State>,
     pub(super) notice: Option<Notice>,
     pub(super) help: bool,
     quit: bool,
@@ -114,6 +120,7 @@ impl App {
             license: license::State::default(),
             sync: None,
             kit: None,
+            update: None,
             notice: None,
             help: false,
             quit: false,
@@ -175,6 +182,7 @@ impl App {
             Screen::Sync => self.sync_key(key),
             Screen::License => self.license_key(key),
             Screen::Kit => self.kit_key(key),
+            Screen::Update => self.update_key(key),
         }
     }
 
@@ -187,6 +195,21 @@ impl App {
             }
             Msg::Catalog(Err(error)) => self.catalog = Load::Failed(error),
             Msg::Activated(result) => self.activated(result),
+            Msg::ProCatalog(Ok(signed)) => {
+                self.profiles
+                    .templates
+                    .resize(signed.catalog.profiles.len(), false);
+                self.catalog = Load::Ready(signed);
+                self.refresh_pro();
+            }
+            Msg::ProCatalog(Err(error)) => {
+                self.notice = Some(Notice::Error(format!("Pro catalog: {error}")))
+            }
+            Msg::Update(result) => {
+                if let Some(update) = &mut self.update {
+                    update.checked(result);
+                }
+            }
             Msg::SyncStarted { .. } | Msg::Sync(_) | Msg::Synced(_) => {
                 if let Some(sync) = &mut self.sync {
                     sync.handle(msg);
@@ -214,6 +237,10 @@ impl App {
             self.screen,
             Screen::Profiles | Screen::Storage | Screen::Slots | Screen::Review
         )
+    }
+
+    pub(super) fn catalog_url_given(&self) -> bool {
+        self.config.catalog_url_given
     }
 
     pub(super) fn signed(&self) -> Option<&Signed> {

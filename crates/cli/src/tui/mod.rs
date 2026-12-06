@@ -13,6 +13,7 @@ mod slots;
 mod storage;
 mod sync;
 mod ui;
+mod update;
 mod worker;
 
 #[cfg(test)]
@@ -25,6 +26,7 @@ use std::time::Duration;
 use anyhow::Context;
 use clap::{CommandFactory, Parser};
 use ratatui::crossterm::event::{self, Event, KeyEventKind};
+use svalbard_core::catalog::DEFAULT_CATALOG_URL;
 use svalbard_core::license::DEFAULT_API_URL;
 use svalbard_core::{host, license as core_license, storage as core_storage};
 
@@ -32,16 +34,14 @@ pub use app::{App, Config};
 pub use ui::render;
 pub use worker::Worker;
 
-/// Where the free catalog is published.
-pub const DEFAULT_CATALOG_URL: &str = "https://catalog.svalbarddb.com/catalog-free.json";
-
 /// Open the wizard: pick host profiles and a drive, choose what goes on the kit, sync it.
 #[derive(Parser)]
 #[command(name = "svalbard wizard")]
 pub struct Args {
-    /// Signed catalog to plan from.
-    #[arg(long, value_name = "URL", env = "SVALBARD_CATALOG_URL", default_value = DEFAULT_CATALOG_URL)]
-    catalog_url: String,
+    /// Signed catalog to plan from. Default: the free catalog, and after a Pro activation
+    /// the Pro catalog the licensing API hands out.
+    #[arg(long, value_name = "URL", env = "SVALBARD_CATALOG_URL")]
+    catalog_url: Option<String>,
     /// Kit folder to start with. A folder with a svalbard.lock.json opens as an existing kit.
     #[arg(long, value_name = "DIR")]
     kit: Option<PathBuf>,
@@ -62,7 +62,11 @@ pub fn run_bare() -> anyhow::Result<()> {
 pub fn run(args: &Args) -> anyhow::Result<()> {
     let exe = std::env::current_exe().ok();
     let config = Config {
-        catalog_url: args.catalog_url.clone(),
+        catalog_url: args
+            .catalog_url
+            .clone()
+            .unwrap_or_else(|| DEFAULT_CATALOG_URL.to_owned()),
+        catalog_url_given: args.catalog_url.is_some(),
         api: args.api.clone(),
         kit: args.kit.clone(),
         config_dir: core_license::config_dir()?,

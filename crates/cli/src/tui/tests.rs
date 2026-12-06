@@ -12,15 +12,20 @@ use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::buffer::Buffer;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use sha2::{Digest, Sha256};
 use svalbard_core::host::{Detection, Vram};
 use svalbard_core::storage::Volume;
 use svalbard_core::sync::read_lock;
+use svalbard_core::update::KeptReason;
 use svalbard_fixtures::{FixtureServer, VALID_TEST_KEY};
-use svalbard_schema::{FileStatus, Gpu, Lock, Platform, Tier, Timestamp};
+use svalbard_schema::{
+    Catalog, FileStatus, Gpu, Lock, Platform, Status as EntryStatus, Tier, Timestamp, Variants,
+};
 
 use super::app::Screen;
 use super::license::Status;
 use super::slots::offered;
+use super::update::Phase;
 use super::{App, Config, Worker, render};
 
 /// Free entries of the fixture catalog that fit both templates.
@@ -53,6 +58,7 @@ fn temp_dir(name: &str) -> PathBuf {
 fn config(server: &FixtureServer, dir: &Path) -> Config {
     Config {
         catalog_url: server.catalog_url(Tier::Free),
+        catalog_url_given: true,
         api: server.api_url(),
         kit: None,
         config_dir: dir.join("config"),
@@ -404,4 +410,148 @@ fn the_wizard_uses_only_terminal_colors() {
             }
         }
     }
+}
+
+/// Signs `catalog` with the test key and serves it in place of the free catalog.
+fn publish(server: &FixtureServer, catalog: &Catalog) {
+    let key = svalbard_fixtures::test_signing_key().unwrap();
+    let (bytes, signature) = svalbard_schema::sign_catalog(catalog, &key).unwrap();
+    server.publish("/catalog-free.json", bytes);
+    server.publish("/catalog-free.json.sig", signature);
+}
+
+/// A synced kit, opened on its kit screen.
+fn synced_kit(server: &FixtureServer, dir: &Path) -> (Driver, PathBuf) {
+    let kit = dir.join("kit");
+    let mut driver = Driver::new(config(server, dir));
+    plan_two_templates(&mut driver, &kit, &ENTRIES);
+    sync_and_verify(&mut driver);
+    driver.press(KeyCode::Enter);
+    assert_eq!(driver.app.screen, Screen::Kit);
+    (driver, kit)
+}
+
+/// Runs "Check for updates", the first action of a complete kit, until it has an answer.
+fn check_updates(driver: &mut Driver) {
+    driver.press(KeyCode::Enter);
+    assert_eq!(driver.app.screen, Screen::Update);
+    driver.settle(|app| {
+        app.update
+            .as_ref()
+            .is_some_and(|update| !matches!(update.phase, Phase::Checking))
+    });
+}
+
+#[test]
+fn an_update_shows_its_diff_and_applies_to_a_valid_kit() {
+    let server = FixtureServer::start().unwrap();
+    let dir = temp_dir("update");
+    let (mut driver, kit) = synced_kit(&server, &dir);
+
+    // A new revision with another build of kokoro-82m, and wikipedia-en gone upstream.
+    let mut catalog = driver.app.signed().unwrap().catalog.clone();
+    catalog.revision = "2026.12.07.1".into();
+    for entry in &mut catalog.entries {
+        match (&mut entry.variants, entry.id.as_str()) {
+            (Variants::Hardware(variants), "kokoro-82m") => {
+                for file in variants.iter_mut().flat_map(|variant| &mut variant.files) {
+                    let body = vec![7u8; file.size as usize];
+                    file.sha256 = Sha256::digest(&body)
+                        .iter()
+                        .map(|byte| format!("{byte:02x}"))
+                        .collect();
+                    server.publish(&file.url, body);
+                }
+            }
+            (_, "wikipedia-en") => entry.status = EntryStatus::Vanished,
+            _ => {}
+        }
+    }
+    publish(&server, &catalog);
+    check_updates(&mut driver);
+
+    let diff = driver.app.update.as_ref().unwrap().diff().unwrap().clone();
+    assert_eq!(diff.to_revision, "2026.12.07.1");
+    assert!(diff.added.is_empty());
+    assert!(!diff.changed.is_empty() && diff.changed.iter().all(|f| f.entry == "kokoro-82m"));
+    assert!(
+        diff.kept
+            .iter()
+            .any(|k| k.file.entry == "wikipedia-en" && k.reason == KeptReason::Vanished)
+    );
+    assert!(!diff.unchanged.is_empty());
+    driver.check(
+        "kit-update",
+        &[
+            "Changed: 2 files",
+            "Kept:",
+            "upstream",
+            "To download: 2 files",
+            "svalbard update --kit",
+        ],
+    );
+
+    driver.press(KeyCode::Enter);
+    assert_eq!(driver.app.screen, Screen::Sync);
+    driver.settle(|app| app.sync.as_ref().is_some_and(|sync| sync.finished()));
+    assert!(driver.app.sync.as_ref().unwrap().is_valid());
+    let lock = read_lock(&kit).unwrap();
+    assert_eq!(lock.catalog.revision, "2026.12.07.1");
+    assert!(
+        lock.files
+            .iter()
+            .any(|file| file.entry == "wikipedia-en" && file.status == FileStatus::Kept)
+    );
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_catalog_for_a_newer_client_points_to_svalbard_update() {
+    let server = FixtureServer::start().unwrap();
+    let dir = temp_dir("update-client");
+    let (mut driver, kit) = synced_kit(&server, &dir);
+    let lock_before = std::fs::read(kit.join("svalbard.lock.json")).unwrap();
+    let mut catalog = driver.app.signed().unwrap().catalog.clone();
+    catalog.revision = "2026.12.07.1".into();
+    catalog.minimum_client = "2099.1.0".into();
+    publish(&server, &catalog);
+    check_updates(&mut driver);
+
+    let screen = text(&driver.buffer(200, 36));
+    assert!(
+        screen.contains("2099.1.0") && screen.contains("`svalbard update`"),
+        "{screen}"
+    );
+    assert_eq!(
+        std::fs::read(kit.join("svalbard.lock.json")).unwrap(),
+        lock_before
+    );
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_pro_activation_plans_from_the_pro_catalog() {
+    let server = FixtureServer::start().unwrap();
+    let dir = temp_dir("pro");
+    let mut config = config(&server, &dir);
+    config.catalog_url_given = false;
+    let mut driver = Driver::new(config);
+    let has_osm = |app: &App| {
+        offered(&app.signed().unwrap().catalog)
+            .iter()
+            .any(|entry| entry.id == "osm-at")
+    };
+    assert!(!has_osm(&driver.app));
+
+    driver.press(KeyCode::Down);
+    driver.press(KeyCode::Down);
+    driver.press(KeyCode::Char(' '));
+    driver.press(KeyCode::Char('L'));
+    driver.type_text(VALID_TEST_KEY);
+    driver.press(KeyCode::Enter);
+    driver.settle(|app| app.signed().is_some_and(|s| s.catalog.tier == Tier::Pro));
+
+    assert!(driver.app.pro && has_osm(&driver.app));
+    assert!(driver.app.profiles.templates.iter().any(|on| *on));
+    std::fs::remove_dir_all(&dir).unwrap();
 }

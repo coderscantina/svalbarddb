@@ -8,10 +8,11 @@ use std::time::Duration;
 
 use anyhow::Context;
 use svalbard_core::catalog::{self, Signed};
-use svalbard_core::license::{self, Api};
+use svalbard_core::license::{self, Access, Api};
 use svalbard_core::sync::{self as core_sync, Event, EventSink, Options, Report};
-use svalbard_core::{trust, verify};
-use svalbard_schema::{FileStatus, LicenseKey, Lock, Timestamp};
+use svalbard_core::update::{self, Diff, Source};
+use svalbard_core::{host, trust, verify};
+use svalbard_schema::{FileStatus, LicenseKey, Lock, Tier, Timestamp};
 
 /// Work the [`App`](super::App) asks for.
 pub enum Task {
@@ -35,6 +36,40 @@ pub enum Task {
     Verify {
         kit: PathBuf,
     },
+    /// The Pro catalog, which the licensing API hands out a URL for.
+    FetchProCatalog {
+        api: String,
+        config_dir: PathBuf,
+        /// A folder that may hold the entitlement too.
+        kit: PathBuf,
+    },
+    /// What the newest catalog changes on the kit that `lock` describes.
+    CheckUpdate(Box<UpdateRequest>),
+    /// Stores the catalog, applies the diff's lock, then downloads and verifies as `Sync`.
+    ApplyUpdate {
+        kit: PathBuf,
+        diff: Box<Diff>,
+        catalog: Signed,
+    },
+}
+
+pub struct UpdateRequest {
+    pub lock: Lock,
+    pub kit: PathBuf,
+    /// The `--catalog-url` the user passed, if any.
+    pub catalog_url: Option<String>,
+    pub api: String,
+    pub config_dir: PathBuf,
+    pub client_build_bytes: u64,
+}
+
+/// The newest catalog and what it changes on a kit.
+#[derive(Clone)]
+pub struct Checked {
+    pub signed: Signed,
+    pub diff: Diff,
+    /// The Pro license is revoked: Pro entries stay but no longer update.
+    pub revoked: bool,
 }
 
 /// Results, in the order they happen.
@@ -49,6 +84,8 @@ pub enum Msg {
     Sync(Event),
     Synced(Result<Report, String>),
     Verified(Result<verify::Report, String>),
+    ProCatalog(Result<Signed, String>),
+    Update(Result<Box<Checked>, String>),
 }
 
 pub struct Worker {
@@ -118,7 +155,62 @@ impl Worker {
                     client_binary: self.client_binary.clone(),
                     ..Options::default()
                 };
-                runtime.spawn(sync(tx, kit, plan, catalog, options));
+                let prepare = move |kit: &Path, signed: &Signed| -> anyhow::Result<()> {
+                    if let Some(plan) = plan {
+                        std::fs::create_dir_all(kit)
+                            .with_context(|| format!("creating {}", kit.display()))?;
+                        core_sync::apply_plan(kit, *plan)?;
+                        catalog::store(kit, signed)?;
+                    }
+                    Ok(())
+                };
+                runtime.spawn(sync(tx, kit, prepare, catalog, options));
+            }
+            Task::ApplyUpdate { kit, diff, catalog } => {
+                // As `svalbard update`: copy this build only onto a kit without one for this
+                // platform, so an older build never replaces a newer one there.
+                let kit_has_build = host::platform(std::env::consts::OS, std::env::consts::ARCH)
+                    .is_some_and(|platform| kit.join(core_sync::binary_path(platform)).is_file());
+                let options = Options {
+                    client_binary: self.client_binary.clone().filter(|_| !kit_has_build),
+                    ..Options::default()
+                };
+                let prepare = move |kit: &Path, signed: &Signed| -> anyhow::Result<()> {
+                    catalog::store(kit, signed)?;
+                    update::apply(kit, &diff)?;
+                    Ok(())
+                };
+                runtime.spawn(sync(tx, kit, prepare, catalog, options));
+            }
+            Task::FetchProCatalog {
+                api,
+                config_dir,
+                kit,
+            } => {
+                runtime.spawn(async move {
+                    let result = async {
+                        let source = Source {
+                            catalog_url: None,
+                            api_url: &api,
+                            config_dir: &config_dir,
+                        };
+                        Ok(
+                            update::fetch_catalog(&http_client()?, &kit, Tier::Pro, &source)
+                                .await?,
+                        )
+                    }
+                    .await
+                    .map_err(|error: anyhow::Error| format!("{error:#}"));
+                    let _ = tx.send(Msg::ProCatalog(result));
+                });
+            }
+            Task::CheckUpdate(request) => {
+                runtime.spawn(async move {
+                    let result = check_update(*request)
+                        .await
+                        .map_err(|error| format!("{error:#}"));
+                    let _ = tx.send(Msg::Update(result));
+                });
             }
             Task::Verify { kit } => {
                 runtime.spawn_blocking(move || {
@@ -146,19 +238,16 @@ impl Drop for Worker {
     }
 }
 
+/// Runs `prepare` to write the kit's new lock and catalog, then downloads and verifies.
 async fn sync(
     tx: Sender<Msg>,
     kit: PathBuf,
-    plan: Option<Box<Lock>>,
+    prepare: impl FnOnce(&Path, &Signed) -> anyhow::Result<()>,
     signed: Signed,
     options: Options,
 ) {
     let prepared = (|| -> anyhow::Result<Lock> {
-        if let Some(plan) = plan {
-            std::fs::create_dir_all(&kit).with_context(|| format!("creating {}", kit.display()))?;
-            core_sync::apply_plan(&kit, *plan)?;
-            catalog::store(&kit, &signed)?;
-        }
+        prepare(&kit, &signed)?;
         Ok(core_sync::read_lock(&kit)?)
     })();
     let lock = match prepared {
@@ -192,6 +281,46 @@ async fn sync(
             .unwrap_or_else(|error| Err(error.to_string()));
         let _ = tx.send(Msg::Verified(report));
     }
+}
+
+/// The steps of `svalbard update` up to the diff, which it prints before changing anything.
+async fn check_update(request: UpdateRequest) -> anyhow::Result<Box<Checked>> {
+    let UpdateRequest {
+        lock,
+        kit,
+        catalog_url,
+        api,
+        config_dir,
+        client_build_bytes,
+    } = request;
+    let tier = lock.catalog.tier;
+    let source = Source {
+        catalog_url: catalog_url.as_deref(),
+        api_url: &api,
+        config_dir: &config_dir,
+    };
+    let signed = update::fetch_catalog(&http_client()?, &kit, tier, &source).await?;
+    update::check_minimum_client(&signed.catalog).map_err(|error| {
+        anyhow::anyhow!("{error}. Run `svalbard update`, which also updates svalbard itself")
+    })?;
+    let access = match tier {
+        Tier::Free => None,
+        Tier::Pro => Some(license::access(
+            &config_dir,
+            Some(&kit),
+            &trust::key_ring(),
+            Some(&signed.catalog),
+            Timestamp::now(),
+        )?),
+    };
+    let pro = matches!(access, Some(Access::Pro(_)));
+    let revoked = matches!(access, Some(Access::Revoked(_)));
+    let diff = update::diff(&lock, &signed.catalog, pro, client_build_bytes);
+    Ok(Box::new(Checked {
+        signed,
+        diff,
+        revoked,
+    }))
 }
 
 fn verify_kit(kit: &Path) -> Result<verify::Report, String> {

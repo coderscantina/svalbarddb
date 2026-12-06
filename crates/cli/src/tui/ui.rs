@@ -8,7 +8,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Wrap};
 
 use super::app::{App, Notice, Screen};
-use super::{kit, license, profiles, review, slots, storage, sync};
+use super::{kit, license, profiles, review, slots, storage, sync, update};
 
 pub const MIN_WIDTH: u16 = 80;
 pub const MIN_HEIGHT: u16 = 24;
@@ -72,6 +72,7 @@ pub fn render(app: &App, frame: &mut Frame) {
         Screen::Sync => sync::render(app, frame, body),
         Screen::License => license::render(app, frame, body),
         Screen::Kit => kit::render(app, frame, body),
+        Screen::Update => update::render(app, frame, body),
     }
     frame.render_widget(Paragraph::new(footer), foot);
 }
@@ -146,6 +147,10 @@ fn footer_lines(app: &App) -> Vec<Line<'static>> {
             ("esc", "back"),
         ],
         Screen::Kit => vec![("↑↓", "move"), ("enter", "run")],
+        Screen::Update if app.update.as_ref().is_some_and(update::State::ready) => {
+            vec![("↑↓", "scroll"), ("enter", "apply"), ("esc", "back")]
+        }
+        Screen::Update => vec![("esc", "back")],
     };
     if app.license_reachable() && !app.typing() {
         keys.push(("L", "license"));

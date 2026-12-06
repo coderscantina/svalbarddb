@@ -27,12 +27,12 @@ pub struct State {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
     ContinueSync,
+    CheckUpdates,
     Verify,
     NewKit,
 }
 
-/// What can be done with a kit. This is where milestone 05's update diff joins as an action
-/// of its own, once the update engine exists.
+/// What can be done with a kit.
 pub fn actions(lock: &Lock) -> Vec<Action> {
     let pending = lock
         .files
@@ -42,7 +42,7 @@ pub fn actions(lock: &Lock) -> Vec<Action> {
     if pending {
         actions.push(Action::ContinueSync);
     }
-    actions.extend([Action::Verify, Action::NewKit]);
+    actions.extend([Action::CheckUpdates, Action::Verify, Action::NewKit]);
     actions
 }
 
@@ -88,6 +88,7 @@ impl App {
             }
             KeyCode::Enter => match actions[state.cursor.min(actions.len() - 1)] {
                 Action::ContinueSync => self.continue_sync(),
+                Action::CheckUpdates => self.check_updates(),
                 Action::Verify if !state.verifying => {
                     state.verifying = true;
                     let kit = state.path.clone();
@@ -212,6 +213,7 @@ pub fn render(app: &App, frame: &mut Frame, area: Rect) {
                 "Continue the sync: {pending} pending files, {}",
                 bytes_text(pending_bytes)
             ),
+            Action::CheckUpdates => "Check for updates".to_owned(),
             Action::Verify => "Verify every file offline".to_owned(),
             Action::NewKit => "Plan a new kit in another folder".to_owned(),
         };
