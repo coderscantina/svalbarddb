@@ -14,7 +14,7 @@ Mark a milestone complete only after its acceptance criteria pass and an evidenc
 | [06](06-tui-wizard.md) | TUI wizard | 03, 04 | Client engineer | Not started |
 | [07](07-catalog-pipeline.md) | Catalog pipeline | 01 | Cloud engineer | Not started |
 | [08](08-licensing-service.md) | Licensing service | 01 | Cloud engineer | Not started |
-| [08b](08-licensing-service.md) | Licensing client: work item 4 of 08 (`crates/core/src/license/`, `activate` and `deactivate`) in this repo | 01, 02 | Client engineer | Not started |
+| [08b](08-licensing-service.md) | Licensing client: work item 4 of 08 (`crates/core/src/license/`, `activate` and `deactivate`) in this repo | 01, 02 | Client engineer | Complete except a staging token, [evidence](../../evidence/m08b-licensing-client.md) |
 | [09](09-seed-catalog.md) | Seed catalog and tested profiles | 07, seed catalog settled | Curator | Not started |
 | [10](10-release-fulfillment.md) | Release pipeline and drive fulfillment | 05, 07, 08, 08b | Release owner | Not started |
 | [11](11-release-gate.md) | Integrated release gate | all of 01 to 10 | Release owner | Not started |
@@ -30,4 +30,7 @@ None.
 
 - `revision` and `minimum_client` are unchecked strings. Version comparison lands with 05.
 - M02 was verified on one Mac only. Windows and Linux detection, and CI on all four platforms, run once the repo is pushed and a second reference host is available.
+- Release builds trust no entitlement or catalog key until the production public key is built in (`crates/core/src/trust.rs`).
+- `svalbard deactivate` frees only the current device. A lost device needs its `device_id`, which the `409 device_limit` answer does not carry.
+- No command shows license status yet; `svalbard_core::license::access` decides it for later milestones.
 - `svalbard host --catalog` reads an unverified catalog file for templates. 04 switches it to the verified, cached catalog.
