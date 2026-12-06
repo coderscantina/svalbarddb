@@ -16,7 +16,7 @@ Mark a milestone complete only after its acceptance criteria pass and an evidenc
 | [08](08-licensing-service.md) | Licensing service | 01 | Cloud engineer | Complete except the AWS deploy, staging token and Stripe and SES setup (Mike), evidence in the cloud repo at `evidence/m08-licensing-service.md` |
 | [08b](08-licensing-service.md) | Licensing client: work item 4 of 08 (`crates/core/src/license/`, `activate` and `deactivate`) in this repo | 01, 02 | Client engineer | Complete except a staging token, [evidence](../../evidence/m08b-licensing-client.md) |
 | [09](09-seed-catalog.md) | Seed catalog and tested profiles | 07, seed catalog settled | Curator | Not started |
-| [10](10-release-fulfillment.md) | Release pipeline and drive fulfillment | 05, 07, 08, 08b | Release owner | Not started |
+| [10](10-release-fulfillment.md) | Release pipeline and drive fulfillment | 05, 07, 08, 08b | Release owner | Complete except the first real release (push, Developer ID secrets, release stack deploy, Stripe live setup: Mike), self-update verified on macOS only, [evidence](../../evidence/m10-release-fulfillment.md) |
 | [11](11-release-gate.md) | Integrated release gate | all of 01 to 10 | Release owner | Not started |
 | [12](12-gpui-app.md) | gpui app (post-v1) | 11 | Client engineer | Not started |
 
@@ -38,14 +38,19 @@ None.
 - Runner archives are placed as downloaded, not extracted: the catalog has no field that says which archives to extract. Needs an additive catalog field (04).
 - `LICENSES/<entry>.txt` holds the license id, link and the paths of shipped license files, not the license text, which the catalog does not carry (04).
 - `svalbard sync` takes a catalog URL and does not ask the licensing API for the Pro one; `svalbard update` does (04, 05).
-- `svalbard sync` puts only the running binary in `bin/`. `svalbard update` fills every kit platform from the release manifest once 10 publishes one (05, 10).
+- `svalbard sync` puts only the running binary in `bin/`. `svalbard update` fills every kit platform from the release manifest, which 10 publishes once the release stack is deployed (05, 10).
 - `Lock` and the catalog types use `deny_unknown_fields`, so a lock or catalog with an additive v1 field fails to parse in older builds, against the compatibility promise in the technical briefing (contract owner).
 - A lock `selection` cannot pin a variant, so the planner's "smaller variant" suggestion cannot be acted on yet. It needs an optional variant on `Selection`, an additive schema change (03).
 - `svalbard plan` estimates `svalbard` build sizes from the running binary until the release manifest gives real ones (05, 10), and plans against the target volume's capacity, not its free space.
-- The default catalog and release URLs (`https://catalog.svalbarddb.com/catalog-free.json`, `https://releases.svalbarddb.com/release.json`) are provisional until 07 and 10 deploy the buckets; 10 confirms or changes them in `crates/core/src/catalog.rs` and `crates/core/src/update/release.rs` (05).
+- The catalog and release URLs (`https://catalog.svalbarddb.com/catalog-free.json`, `https://releases.svalbarddb.com/release.json`) are confirmed (10) and work once Mike registers the domain, issues the certificates and deploys the stacks with them.
 - Self-update on Windows (renaming the running `svalbard.exe`) is untested (05).
 - When the host binary sits outside the kit, self-update downloads the same build twice, once for the kit and once for the host (05).
 - A failed update or sync on a signed Pro catalog URL prints the URL with its signed query string (05).
 - The wizard's review commands cannot reproduce a plan from the Pro catalog: `svalbard plan` and `sync` take a catalog URL but cannot ask the licensing API for the short-lived Pro one. The review step says so (06).
 - When a library entry vanishes, `update::diff` lists its runner files as "kept, no longer planned", which makes the wizard's update screen and `svalbard update` noisy (06, 05).
 - The wizard was checked at 80x24 in a real terminal on macOS only; Windows and Linux terminals are unverified (06).
+- No command writes `START.html` or `start/` yet, though the kit layout contract gives them to Pro kits. The drive runbook asks for the check (10).
+- The release workflow's Windows and Linux builds and its test release have never run: the repo is not pushed (10).
+- Windows builds are not Authenticode-signed; only the release manifest signs them. SmartScreen warns on a downloaded `svalbard.exe` (10).
+- Release builds made with the `test-key` feature trust the public fixture key. Only the manual test release uses it, and `scripts/release-build.sh` refuses it on a tag (10).
+- `scripts/stripe-products.sh` and the cloud `release-publish.sh` need bash 4.4 or newer, not macOS `/bin/bash` 3.2 (10).

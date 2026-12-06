@@ -18,7 +18,7 @@ diskutil eraseDisk ExFAT SVALBARD GPT /dev/disk4
 
 ## One-time setup of the flashing machine
 
-1. Install the `svalbard` release build (`brew install svalbard` or the release download). Check with `svalbard --version`.
+1. Install the `svalbard` release build (`brew install coderscantina/tap/svalbard` or the release download). Check with `svalbard --version`.
 2. Activate the fulfillment license, a Pro key Mike keeps for flashing. Do not pass `--kit`, so no entitlement lands on a customer drive.
 
    ```sh
@@ -29,6 +29,7 @@ diskutil eraseDisk ExFAT SVALBARD GPT /dev/disk4
 
    ```sh
    mkdir -p ~/fulfillment && cd ~/fulfillment
+   export AWS_REGION=eu-west-1
    BUCKET=$(aws ssm get-parameter --name /svalbarddb/production/catalog/bucket-name --query Parameter.Value --output text)
    aws s3 cp s3://$BUCKET/pro/catalog-pro.json .
    aws s3 cp s3://$BUCKET/pro/catalog-pro.json.sig .
