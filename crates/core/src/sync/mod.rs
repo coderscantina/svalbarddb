@@ -16,6 +16,7 @@ use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
 
 pub(crate) use download::hex;
+pub use extras::binary_path;
 pub use lock::{LOCK_FILE, LockError, read_lock, write_lock};
 
 use download::Job;

@@ -4,6 +4,7 @@ mod format;
 mod host;
 mod license;
 mod plan;
+mod self_update;
 mod sync;
 mod verify;
 

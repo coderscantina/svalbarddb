@@ -63,4 +63,4 @@ The server also fakes the licensing API under `/v1` (`server.api_url()` from tes
 SVALBARD_CONFIG_DIR=/tmp/svalbard-demo cargo run -p svalbard-cli -- activate SVAL-VA1D-TEST-0007 --api http://127.0.0.1:8765/v1
 ```
 
-From tests: `server.inject(path, fault)`, `server.clear(path)` and `server.hits(path)` (GET requests seen). `path` is a URL path such as `/catalog-free.json` or a full URL on the server.
+From tests: `server.inject(path, fault)`, `server.clear(path)`, `server.hits(path)` (GET requests seen) and `server.publish(path, bytes)`, which serves a body the test made, such as a newer signed catalog or a release manifest, in place of anything at that path. `path` is a URL path such as `/catalog-free.json` or a full URL on the server.

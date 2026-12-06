@@ -59,8 +59,8 @@ pub(super) fn write(
     Ok(missing)
 }
 
-/// `bin/<platform>/svalbard`, with `.exe` on Windows.
-fn binary_path(platform: Platform) -> String {
+/// `bin/<platform>/svalbard`, with `.exe` on Windows, relative to the kit root.
+pub fn binary_path(platform: Platform) -> String {
     let exe = if platform == Platform::WindowsX64 {
         ".exe"
     } else {
