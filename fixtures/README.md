@@ -52,4 +52,15 @@ Faults apply to one path, file or catalog, until cleared:
 | `Truncate { after_bytes }` | `truncate` | full headers, connection closes after that many body bytes |
 | `Corrupt` | `corrupt` | same length, one byte flipped, so sha256 fails |
 
+The server also fakes the licensing API under `/v1` (`server.api_url()` from tests), following the [entitlement contract](../docs/contracts/entitlement.md). It keeps activations in memory and signs tokens with the test key.
+
+| Route | Answers |
+| --- | --- |
+| `POST /v1/activate` `{key, device_id, device_label}` | `201` token for `SVAL-VA1D-TEST-0007`, `409 device_limit` with `active_devices` on a sixth device, `403 license_revoked` for `SVAL-REV0-KEDT-ESTP`, `404 unknown_key` for any other key |
+| `POST /v1/deactivate` `{key, device_id}` | `204`, also for a device that is not active |
+
+```sh
+SVALBARD_CONFIG_DIR=/tmp/svalbard-demo cargo run -p svalbard-cli -- activate SVAL-VA1D-TEST-0007 --api http://127.0.0.1:8765/v1
+```
+
 From tests: `server.inject(path, fault)`, `server.clear(path)` and `server.hits(path)` (GET requests seen). `path` is a URL path such as `/catalog-free.json` or a full URL on the server.

@@ -4,8 +4,9 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, bail};
 use svalbard_core::host::{self, Overrides};
+use svalbard_core::license::{self, Access};
 use svalbard_core::plan::{self, Hidden, Input, Item, Outcome, Pick, Plan, Suggestion};
-use svalbard_core::storage;
+use svalbard_core::{storage, trust};
 use svalbard_schema::{Catalog, HostProfile, Platform, Selection, Storage, Timestamp};
 
 use crate::host::{kebab, kebab_name, read_catalog};
@@ -85,8 +86,7 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
         },
         selection: &selection,
         languages: &languages,
-        // The licensing client (milestone 08b) supplies the entitlement.
-        pro: false,
+        pro: has_pro(&catalog, args.target.as_deref())?,
         client_build_bytes: std::env::current_exe()
             .and_then(std::fs::metadata)
             .map_or(0, |meta| meta.len()),
@@ -145,6 +145,18 @@ fn profiles(args: &Args, catalog: &Catalog) -> anyhow::Result<Vec<HostProfile>> 
         }
     }
     Ok(profiles)
+}
+
+/// Whether this machine's or the target kit's entitlement unlocks Pro entries.
+fn has_pro(catalog: &Catalog, kit: Option<&Path>) -> anyhow::Result<bool> {
+    let access = license::access(
+        &license::config_dir()?,
+        kit,
+        &trust::key_ring(),
+        Some(catalog),
+        Timestamp::now(),
+    )?;
+    Ok(matches!(access, Access::Pro(_)))
 }
 
 /// The capacity of the mounted volume that holds `target`. On macOS the read-only system

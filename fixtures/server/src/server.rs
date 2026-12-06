@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 use svalbard_schema::{Catalog, Tier};
 use tokio::sync::oneshot;
 
-use crate::{COMMITTED_BASE, Error, compile, fixtures_dir, test_signing_key};
+use crate::{COMMITTED_BASE, Error, compile, fixtures_dir, licensing, test_signing_key};
 
 /// A failure the server injects for one path until cleared.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -41,7 +41,8 @@ pub enum Fault {
 /// `POST /_fault` with `{"path": "/files/...", "fault": {"kind": "slow", "bytes_per_sec": 1024}}`
 /// (`"fault": null` clears it). Paths in [`inject`](Self::inject), [`clear`](Self::clear) and
 /// [`hits`](Self::hits) are URL paths such as `/catalog-free.json`; full URLs on this server
-/// work too.
+/// work too. `POST /v1/activate` and `/v1/deactivate` are a fake licensing API, see
+/// [`api_url`](Self::api_url).
 pub struct FixtureServer {
     base_url: String,
     shared: Arc<Shared>,
@@ -78,7 +79,8 @@ impl FixtureServer {
         let app = Router::new()
             .route("/_fault", post(set_fault))
             .route("/{*path}", get(serve_path))
-            .with_state(Arc::clone(&shared));
+            .with_state(Arc::clone(&shared))
+            .merge(licensing::router(test_signing_key()?));
 
         let runtime = tokio::runtime::Builder::new_current_thread()
             .enable_all()
@@ -110,6 +112,11 @@ impl FixtureServer {
     /// For example `http://127.0.0.1:52731`, without a trailing slash.
     pub fn base_url(&self) -> &str {
         &self.base_url
+    }
+
+    /// Base URL of the fake licensing API, `<base_url>/v1`.
+    pub fn api_url(&self) -> String {
+        format!("{}/v1", self.base_url)
     }
 
     /// URL of `catalog-<tier>.json`. Its signature is at the same URL plus `.sig`.
@@ -360,6 +367,6 @@ fn truncated(body: Bytes, after_bytes: u64) -> Body {
     Body::from_stream(stream)
 }
 
-fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+pub(crate) fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
