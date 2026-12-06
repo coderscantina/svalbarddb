@@ -1,0 +1,110 @@
+# Catalog contract
+
+The catalog says what can go on a kit: every model, runner, library and tool, its files, its size, what hardware it fits, its license and where it comes from. Curators write TOML in the private cloud repo; CI compiles it to one JSON document and signs it. `svalbard` only ever reads the signed JSON. The `svalbard-schema` crate is the code form of this contract. The picks for v1 live in the [seed catalog](catalog-seed.md).
+
+## Slots
+
+A closed enum. Adding a slot is a schema change.
+
+| Slot | Meaning |
+| --- | --- |
+| `chat` | General chat and coding LLMs |
+| `chat-uncensored` | Abliterated or uncensored LLM variants, opt-in ([0011](../decisions/0011-uncensored-slot.md)) |
+| `image` | Image generation |
+| `video` | Video generation |
+| `stt` | Speech-to-text |
+| `tts` | Text-to-speech |
+| `music` | Music generation |
+| `library` | Offline knowledge: Kiwix ZIMs, DevDocs, maps |
+| `tool` | Non-AI tools such as Ghidra |
+| `runner` | Apps that load models or libraries. Not user-selectable; pulled in by `runner` refs |
+
+## Source entry (TOML, cloud repo)
+
+One file per entry at `catalog/<slot>/<id>.toml`.
+
+```toml
+id = "qwen3.8-27b"              # stable, kebab-case, unique across the catalog
+slot = "chat"
+name = "Qwen 3.8 27B"
+summary = "Default chat and coding model."
+tier = "free"                   # free | pro
+license = "Apache-2.0"          # SPDX id or "LicenseRef-<name>"
+license_url = "https://..."
+redistributable = true          # may appear on prebuilt drives
+upstream = "https://huggingface.co/<org>/<repo>"
+status = "active"               # active | deprecated | vanished
+languages = ["en"]              # optional; library ZIMs and TTS voices, matched against the kit languages
+region = "AT"                   # optional; map country files, ISO 3166-1 alpha-2
+
+[[variants]]
+id = "q4-k-m"
+label = "Q4_K_M + vision"
+min_ram_gb = 24                 # system RAM when running on CPU or unified memory
+min_vram_gb = 20                # dedicated VRAM, omit when CPU or unified is enough
+min_unified_gb = 24             # Apple silicon unified memory, omit when not tested
+runners = ["llama-cpp", "mlx-lm"]  # runner entry ids; Ollama is never a runner
+tested_profiles = ["m-series-24", "rtx-16-32"]   # profile template ids with an evidence note
+
+[[variants.files]]
+path = "model-q4_k_m.gguf"      # relative path inside models/<slot>/<id>/<variant>/
+url = "https://huggingface.co/<org>/<repo>/resolve/<commit>/model-q4_k_m.gguf"
+size = 16500000000
+sha256 = "<hex>"
+```
+
+Runner entries use `slot = "runner"` and replace `min_*` with per-platform builds:
+
+```toml
+[[variants]]
+id = "b5123"
+[[variants.platforms]]
+platform = "macos-arm64"        # macos-arm64 | windows-x64 | linux-x64 | linux-arm64
+[[variants.platforms.files]]
+path = "llama-b5123-bin-macos-arm64.zip"
+url = "https://github.com/..."
+size = 52000000
+sha256 = "<hex>"
+```
+
+Rules:
+
+- `url` pins an exact commit, tag or release asset, never a moving branch.
+- Every file of a variant is listed, including vision projectors, configs and license files.
+- A variant without `min_vram_gb` runs on CPU or unified memory only.
+- `tested_profiles` is only set when an evidence note exists in the cloud repo.
+- An entry with `languages` is offered only when it shares a language with the kit. An entry without it is language-neutral.
+- No runner may update itself or reach a cloud model. Ollama is excluded for both reasons ([seed catalog](catalog-seed.md#rules-for-every-entry)).
+
+## Fit rule
+
+A variant fits a host profile when the profile's dedicated VRAM is at least `min_vram_gb`, or the profile has unified memory of at least `min_unified_gb`, or (with no `min_vram_gb` set) system RAM is at least `min_ram_gb`, and at least one of its runners has a build for the profile's platform. The planner picks, per slot and profile, the best fitting variant the user selected, then sums unique files across all profiles plus runners for every platform in the kit. "Best" is the catalog order of variants, which curators keep from strongest to smallest.
+
+## Compiled catalog (JSON)
+
+```json
+{
+  "schema": 1,
+  "revision": "2026.12.06.1",
+  "issued_at": "2026-12-06T12:00:00Z",
+  "tier": "free",
+  "entries": [ { "...": "the TOML entry as JSON" } ],
+  "profiles": [ { "id": "m-series-24", "label": "M-series Mac 24GB", "platform": "macos-arm64", "ram_gb": 24, "unified_gb": 24 } ],
+  "revoked_licenses": [ "<sha256 of license key>" ],
+  "minimum_client": "2026.12.0"
+}
+```
+
+- The free catalog holds `tier = "free"` entries. The Pro catalog holds all entries. Both carry the same `profiles` and `revoked_licenses`.
+- `revoked_licenses` lists hashes, never keys. See the [entitlement contract](entitlement.md).
+- `minimum_client` makes older `svalbard` builds update themselves before applying the catalog.
+
+## Signing
+
+The compiled JSON is serialized canonically (sorted keys, no whitespace) and signed with Ed25519. It is published as `catalog-<tier>.json` with a detached `catalog-<tier>.json.sig` (base64). `svalbard` verifies against the public keys built into the binary and refuses unsigned or badly signed catalogs. The same key pair signs the self-update release manifest.
+
+## Upstream status
+
+- `active`: downloadable.
+- `deprecated`: still downloadable, hidden from new plans, kept on existing kits.
+- `vanished`: upstream is gone. Hidden from new plans. Kits that hold it keep it, and `svalbard update` reports it as "kept, no longer available upstream". There is no mirror ([0004](../decisions/0004-no-mirror.md)).

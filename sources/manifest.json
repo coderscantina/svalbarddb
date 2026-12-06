@@ -1,0 +1,28 @@
+{
+  "sources": [
+    {
+      "name": "gh0st",
+      "repository": "git@github.com:coderscantina/gh0st.git",
+      "revision": "845c517cd3d693b813ed02837ae6c39e09caaad7",
+      "license": "see LICENSE in the repository",
+      "contributes": "Cargo workspace layout (crates/*, shared workspace deps), calver release.sh, signed and notarized release workflow with Homebrew output, AGENTS.md shape."
+    },
+    {
+      "name": "ravn-activate",
+      "repository": "git@github.com:ravnmail/activate.git",
+      "revision": "cb3cee93a626bde68657141a04575a0f8a8c4e61",
+      "license": "private",
+      "contributes": "CloudFront + Lambda + DynamoDB licensing shape to improve on. Its gaps (unsigned responses, one device per key, no tests, non timing-safe webhook check, no stages) are the list SvalbardDB licensing fixes."
+    }
+  ],
+  "citations": [
+    {
+      "name": "Emergency AI Kit video, Dec 2026",
+      "contributes": "Slot list and seed picks (chat, uncensored chat, images, video, speech, TTS, music, library, tools), sizes and offline pitfalls. Not a pinned source."
+    },
+    {
+      "name": "gsnoffline.com, checked 2026-12-06",
+      "contributes": "Competitor: LLM-only bundle, $0 to $97 downloads, $377 1 TB SSD, no library, no update path, no license statement."
+    }
+  ]
+}

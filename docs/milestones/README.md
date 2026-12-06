@@ -1,0 +1,30 @@
+# Implementation milestones
+
+Mark a milestone complete only after its acceptance criteria pass and an evidence report is linked here.
+
+## Sequence and gates
+
+| ID | Milestone | Dependencies | Owner | Status |
+| --- | --- | --- | --- | --- |
+| [01](01-contracts-fixtures.md) | Contracts and fixtures | none | Contract owner | Not started |
+| [02](02-workspace-host-detection.md) | Workspace scaffold and host detection | 01 | Client engineer | Not started |
+| [03](03-planner.md) | Planner | 01, 02 | Client engineer | Not started |
+| [04](04-sync-engine.md) | Sync engine | 01, 02 | Client engineer | Not started |
+| [05](05-update-self-update.md) | Update and self-update | 03, 04 | Client engineer | Not started |
+| [06](06-tui-wizard.md) | TUI wizard | 03, 04 | Client engineer | Not started |
+| [07](07-catalog-pipeline.md) | Catalog pipeline | 01 | Cloud engineer | Not started |
+| [08](08-licensing-service.md) | Licensing service | 01 | Cloud engineer | Not started |
+| [09](09-seed-catalog.md) | Seed catalog and tested profiles | 07, seed catalog settled | Curator | Not started |
+| [10](10-release-fulfillment.md) | Release pipeline and drive fulfillment | 05, 07, 08 | Release owner | Not started |
+| [11](11-release-gate.md) | Integrated release gate | all of 01 to 10 | Release owner | Not started |
+| [12](12-gpui-app.md) | gpui app (post-v1) | 11 | Client engineer | Not started |
+
+01 starts alone. Once it lands, 02, 07 and 08 run in parallel (02 in the public repo, 07 and 08 in the cloud repo). After 02, 03 and 04 run in parallel. 05 and 06 run in parallel once 03 and 04 land. 09 runs as soon as 07 lands and the seed catalog is settled.
+
+## Open decisions
+
+None.
+
+## Known gaps
+
+None yet.
