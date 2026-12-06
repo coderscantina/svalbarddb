@@ -7,6 +7,7 @@ mod plan;
 mod prune;
 mod self_update;
 mod sync;
+mod tui;
 mod update;
 mod verify;
 
@@ -19,7 +20,7 @@ use clap::{Parser, Subcommand};
 #[command(name = "svalbard", version)]
 struct Cli {
     #[command(subcommand)]
-    command: Command,
+    command: Option<Command>,
 }
 
 #[derive(Subcommand)]
@@ -32,16 +33,21 @@ enum Command {
     Plan(plan::Args),
     Update(update::Args),
     Prune(prune::Args),
+    Wizard(tui::Args),
 }
 
 fn main() -> anyhow::Result<ExitCode> {
-    let result = match Cli::parse().command {
+    let Some(command) = Cli::parse().command else {
+        return tui::run_bare().map(|()| ExitCode::SUCCESS);
+    };
+    let result = match command {
         Command::Host(args) => host::run(&args),
         Command::Sync(args) => sync::run(&args),
         Command::Verify(args) => verify::run(&args),
         Command::Activate(args) => license::activate(&args),
         Command::Deactivate(args) => license::deactivate(&args),
         Command::Plan(args) => plan::run(&args),
+        Command::Wizard(args) => tui::run(&args),
         // Update may hand over to a newer build and exit with its code.
         Command::Update(args) => return update::run(&args),
         Command::Prune(args) => prune::run(&args),

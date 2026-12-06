@@ -14,14 +14,18 @@ use crate::host::{kebab, kebab_name, read_catalog};
 /// Plan a kit: pick a variant per profile for each entry and check that it fits the drive.
 #[derive(clap::Args)]
 #[command(group = clap::ArgGroup::new("drive").required(true))]
+#[command(group = clap::ArgGroup::new("source").required(true))]
 pub struct Args {
     /// Catalog entry ids to put on the kit.
     #[arg(required = true, value_name = "ENTRY")]
     entries: Vec<String>,
     /// Signed catalog JSON with its `.sig` next to it, such as a kit's
     /// `.svalbard/catalog-free.json`.
-    #[arg(long, value_name = "FILE")]
-    catalog: PathBuf,
+    #[arg(long, value_name = "FILE", group = "source")]
+    catalog: Option<PathBuf>,
+    /// Signed catalog to download and verify instead of reading one from disk.
+    #[arg(long, value_name = "URL", group = "source")]
+    catalog_url: Option<String>,
     /// Host profile JSON, as `svalbard host --json` writes it. Repeatable.
     #[arg(long, value_name = "FILE")]
     profile: Vec<PathBuf>,
@@ -50,7 +54,11 @@ pub struct Args {
 }
 
 pub fn run(args: &Args) -> anyhow::Result<()> {
-    let catalog = read_catalog(&args.catalog)?;
+    let (catalog, source) = match (&args.catalog, &args.catalog_url) {
+        (Some(path), _) => (read_catalog(path)?, path.display().to_string()),
+        (None, Some(url)) => (fetch_catalog(url)?, url.clone()),
+        (None, None) => unreachable!("clap requires --catalog or --catalog-url"),
+    };
     let profiles = profiles(args, &catalog)?;
     let selection = args
         .entries
@@ -60,7 +68,7 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
                 .entries
                 .iter()
                 .find(|entry| &entry.id == id)
-                .with_context(|| format!("no entry `{id}` in {}", args.catalog.display()))?;
+                .with_context(|| format!("no entry `{id}` in {source}"))?;
             Ok(Selection {
                 slot: entry.slot,
                 entry: id.clone(),
@@ -87,7 +95,7 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
         },
         selection: &selection,
         languages: &languages,
-        pro: has_pro(&catalog, args.target.as_deref())?,
+        pro: has_pro(&license::config_dir()?, &catalog, args.target.as_deref())?,
         client_build_bytes: std::env::current_exe()
             .and_then(std::fs::metadata)
             .map_or(0, |meta| meta.len()),
@@ -140,18 +148,42 @@ fn profiles(args: &Args, catalog: &Catalog) -> anyhow::Result<Vec<HostProfile>> 
     if profiles.is_empty() {
         profiles.push(host::resolve(&detection, None, &Overrides::default())?);
     }
-    for (n, profile) in profiles.iter().enumerate() {
-        if profiles[..n].iter().any(|other| other.id == profile.id) {
-            bail!("two profiles share the id `{}`", profile.id);
-        }
+    if let Some(id) = shared_id(&profiles) {
+        bail!("two profiles share the id `{id}`");
     }
     Ok(profiles)
 }
 
-/// Whether this machine's or the target kit's entitlement unlocks Pro entries.
-fn has_pro(catalog: &Catalog, kit: Option<&Path>) -> anyhow::Result<bool> {
+/// The first profile id that two profiles share.
+pub(crate) fn shared_id(profiles: &[HostProfile]) -> Option<&str> {
+    profiles.iter().enumerate().find_map(|(n, profile)| {
+        profiles[..n]
+            .iter()
+            .any(|other| other.id == profile.id)
+            .then_some(profile.id.as_str())
+    })
+}
+
+fn fetch_catalog(url: &str) -> anyhow::Result<Catalog> {
+    let runtime = tokio::runtime::Runtime::new().context("starting the async runtime")?;
+    let client = reqwest::Client::builder()
+        .connect_timeout(std::time::Duration::from_secs(20))
+        .timeout(std::time::Duration::from_secs(60))
+        .build()
+        .context("building the HTTP client")?;
+    Ok(runtime
+        .block_on(svalbard_core::catalog::fetch(&client, url))?
+        .catalog)
+}
+
+/// Whether the entitlement in `config` or on the kit unlocks Pro entries.
+pub(crate) fn has_pro(
+    config: &Path,
+    catalog: &Catalog,
+    kit: Option<&Path>,
+) -> anyhow::Result<bool> {
     let access = license::access(
-        &license::config_dir()?,
+        config,
         kit,
         &trust::key_ring(),
         Some(catalog),
@@ -162,7 +194,7 @@ fn has_pro(catalog: &Catalog, kit: Option<&Path>) -> anyhow::Result<bool> {
 
 /// The capacity of the mounted volume that holds `target`. On macOS the read-only system
 /// volume is mounted at `/`, so paths on the startup disk belong to its `Data` volume.
-fn drive_capacity(target: &Path) -> anyhow::Result<u64> {
+pub(crate) fn drive_capacity(target: &Path) -> anyhow::Result<u64> {
     let target = target
         .canonicalize()
         .with_context(|| format!("reading {}", target.display()))?;
@@ -181,7 +213,7 @@ fn drive_capacity(target: &Path) -> anyhow::Result<u64> {
 }
 
 /// The locale's language plus English.
-fn default_languages() -> Vec<String> {
+pub(crate) fn default_languages() -> Vec<String> {
     let locale = ["LC_ALL", "LC_MESSAGES", "LANG"]
         .into_iter()
         .filter_map(|name| std::env::var(name).ok())
@@ -200,7 +232,7 @@ fn default_languages() -> Vec<String> {
 }
 
 /// A random version 4 UUID.
-fn kit_id() -> String {
+pub(crate) fn kit_id() -> String {
     let mut bytes: [u8; 16] = rand::random();
     bytes[6] = (bytes[6] & 0x0f) | 0x40;
     bytes[8] = (bytes[8] & 0x3f) | 0x80;
@@ -216,7 +248,7 @@ fn kit_id() -> String {
 }
 
 /// A byte count with an optional decimal unit: B, KB, MB, GB or TB.
-fn size(value: &str) -> Result<u64, String> {
+pub(crate) fn size(value: &str) -> Result<u64, String> {
     let value = value.trim();
     let split = value
         .find(|c: char| !(c.is_ascii_digit() || c == '.'))
@@ -300,73 +332,32 @@ fn print_plan(plan: &Plan, input: &Input) {
 }
 
 /// What did not make it onto the kit, and what would help.
-fn problems(plan: &Plan) -> Vec<String> {
+pub(crate) fn problems(plan: &Plan) -> Vec<String> {
     let mut lines = Vec::new();
-    let too_big: Vec<&Item> = plan
+    let too_big = plan
         .items
         .iter()
-        .filter(|item| matches!(item.outcome, Outcome::TooBig { .. }))
-        .collect();
-    if !too_big.is_empty() {
-        lines.push("Does not fit".to_owned());
-        for item in too_big {
-            let Outcome::TooBig {
-                bytes,
-                available,
-                suggestions,
-            } = &item.outcome
-            else {
-                continue;
-            };
-            lines.push(format!(
-                "  {} needs {}, {} left: {} short",
-                name(&item.selection),
-                bytes_text(*bytes),
-                bytes_text(*available),
-                bytes_text(bytes - available),
-            ));
-            for suggestion in suggestions {
-                lines.push(match suggestion {
-                    Suggestion::SmallerVariant { picks, bytes } => format!(
-                        "    a smaller variant fits: {}, needs {}",
-                        picks
-                            .iter()
-                            .filter_map(|pick| {
-                                pick.variant
-                                    .as_ref()
-                                    .map(|variant| format!("{variant} on {}", pick.profile))
-                            })
-                            .collect::<Vec<_>>()
-                            .join(", "),
-                        bytes_text(*bytes),
-                    ),
-                    Suggestion::Drop { selection, frees } => format!(
-                        "    dropping {} frees {}",
-                        name(selection),
-                        bytes_text(*frees)
-                    ),
-                });
-            }
+        .filter(|item| matches!(item.outcome, Outcome::TooBig { .. }));
+    for item in too_big {
+        if lines.is_empty() {
+            lines.push("Does not fit".to_owned());
         }
-        if let Some(capacity) = plan.needed_capacity_bytes {
-            lines.push(format!(
-                "  A {} drive holds all of it.",
-                bytes_text(capacity)
-            ));
-        }
+        lines.extend(item_problems(item));
+    }
+    if !lines.is_empty()
+        && let Some(capacity) = plan.needed_capacity_bytes
+    {
+        lines.push(format!(
+            "  A {} drive holds all of it.",
+            bytes_text(capacity)
+        ));
     }
 
     let left_out: Vec<String> = plan
         .items
         .iter()
-        .filter_map(|item| {
-            let reason = match item.outcome {
-                Outcome::Placed { .. } | Outcome::TooBig { .. } => return None,
-                Outcome::NoFit => "no variant fits any profile".to_owned(),
-                Outcome::Hidden(hidden) => hidden_text(hidden),
-            };
-            Some(format!("  {}: {reason}", name(&item.selection)))
-        })
+        .filter(|item| matches!(item.outcome, Outcome::NoFit | Outcome::Hidden(_)))
+        .flat_map(item_problems)
         .collect();
     if !left_out.is_empty() {
         if !lines.is_empty() {
@@ -378,7 +369,52 @@ fn problems(plan: &Plan) -> Vec<String> {
     lines
 }
 
-fn hidden_text(hidden: Hidden) -> String {
+/// Why one item is not on the kit and what would help, indented as [`problems`] lists it.
+/// Empty for a placed item.
+pub(crate) fn item_problems(item: &Item) -> Vec<String> {
+    let reason = match &item.outcome {
+        Outcome::Placed { .. } => return Vec::new(),
+        Outcome::NoFit => "no variant fits any profile".to_owned(),
+        Outcome::Hidden(hidden) => hidden_text(*hidden),
+        Outcome::TooBig {
+            bytes,
+            available,
+            suggestions,
+        } => {
+            let mut lines = vec![format!(
+                "  {} needs {}, {} left: {} short",
+                name(&item.selection),
+                bytes_text(*bytes),
+                bytes_text(*available),
+                bytes_text(bytes - available),
+            )];
+            lines.extend(suggestions.iter().map(|suggestion| match suggestion {
+                Suggestion::SmallerVariant { picks, bytes } => format!(
+                    "    a smaller variant fits: {}, needs {}",
+                    picks
+                        .iter()
+                        .filter_map(|pick| {
+                            pick.variant
+                                .as_ref()
+                                .map(|variant| format!("{variant} on {}", pick.profile))
+                        })
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                    bytes_text(*bytes),
+                ),
+                Suggestion::Drop { selection, frees } => format!(
+                    "    dropping {} frees {}",
+                    name(selection),
+                    bytes_text(*frees)
+                ),
+            }));
+            return lines;
+        }
+    };
+    vec![format!("  {}: {reason}", name(&item.selection))]
+}
+
+pub(crate) fn hidden_text(hidden: Hidden) -> String {
     match hidden {
         Hidden::Unknown => "not in the catalog".to_owned(),
         Hidden::WrongSlot(slot) => format!("the catalog lists it under {}", kebab_name(&slot)),
@@ -390,7 +426,7 @@ fn hidden_text(hidden: Hidden) -> String {
     }
 }
 
-fn is_placed(item: &Item) -> bool {
+pub(crate) fn is_placed(item: &Item) -> bool {
     matches!(item.outcome, Outcome::Placed { .. })
 }
 
@@ -398,7 +434,7 @@ fn name(selection: &Selection) -> String {
     format!("{} {}", kebab_name(&selection.slot), selection.entry)
 }
 
-fn pick_text(pick: &Pick) -> String {
+pub(crate) fn pick_text(pick: &Pick) -> String {
     match (&pick.variant, &pick.runner) {
         (Some(variant), Some(runner)) => format!("{variant} ({runner})"),
         (Some(variant), None) => variant.clone(),
@@ -431,7 +467,7 @@ fn print_table(rows: &[Vec<String>]) {
 }
 
 /// Decimal units, the way drive capacities are sold.
-fn bytes_text(size: u64) -> String {
+pub(crate) fn bytes_text(size: u64) -> String {
     let units = [(1e12, "TB"), (1e9, "GB"), (1e6, "MB"), (1e3, "KB")];
     units
         .iter()

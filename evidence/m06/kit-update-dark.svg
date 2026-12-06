@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1008" height="648" viewBox="0 0 1008 648">
+<style>text{font-family:Menlo,'DejaVu Sans Mono',monospace;font-size:14px;white-space:pre}</style>
+<rect width="100%" height="100%" fill="#1e1e1e"/>
+<text xml:space="preserve" x="0" y="14" textLength="84" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold"> svalbard </text>
+<rect x="100.80000000000001" y="0" width="67.2" height="18" fill="#cccccc"/>
+<text xml:space="preserve" x="100.80000000000001" y="14" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#1e1e1e" font-weight="bold"> Update </text>
+<text xml:space="preserve" x="0" y="50" textLength="75.60000000000001" lengthAdjust="spacingAndGlyphs" fill="#cccccc"> Catalog </text>
+<text xml:space="preserve" x="75.60000000000001" y="50" textLength="100.80000000000001" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">2026.12.06.1</text>
+<text xml:space="preserve" x="176.4" y="50" textLength="50.400000000000006" lengthAdjust="spacingAndGlyphs" fill="#cccccc">  to  </text>
+<text xml:space="preserve" x="226.8" y="50" textLength="100.80000000000001" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">2026.12.07.1</text>
+<text xml:space="preserve" x="8.4" y="86" textLength="159.6" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">Added: 0 files, 0 B</text>
+<text xml:space="preserve" x="8.4" y="122" textLength="201.60000000000002" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">Changed: 2 files, 1.7 KB</text>
+<text xml:space="preserve" x="0" y="140" textLength="1008" lengthAdjust="spacingAndGlyphs" fill="#cccccc">   models/tts/kokoro-82m/f32/kokoro-v1.0-f32.gguf  1.2 KB                                                               </text>
+<text xml:space="preserve" x="0" y="158" textLength="1008" lengthAdjust="spacingAndGlyphs" fill="#cccccc">   models/tts/kokoro-82m/f32/voices-en.bin  500 B                                                                       </text>
+<text xml:space="preserve" x="8.4" y="194" textLength="193.20000000000002" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">Kept: 7 files, 269.0 KB</text>
+<text xml:space="preserve" x="0" y="212" textLength="621.6" lengthAdjust="spacingAndGlyphs" fill="#cccccc">   library/wikipedia-en/nopic/wikipedia_en_all_nopic_2026-11.zim  262.1 KB</text>
+<text xml:space="preserve" x="621.6" y="212" textLength="302.40000000000003" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6">, kept, no longer available upstream</text>
+<text xml:space="preserve" x="0" y="230" textLength="646.8000000000001" lengthAdjust="spacingAndGlyphs" fill="#cccccc">   runners/linux-x64/kiwix/2.4.1/kiwix-desktop-2.4.1-linux-x64.tar.gz  1.6 KB</text>
+<text xml:space="preserve" x="646.8000000000001" y="230" textLength="210" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6">, kept, no longer planned</text>
+<text xml:space="preserve" x="0" y="248" textLength="621.6" lengthAdjust="spacingAndGlyphs" fill="#cccccc">   runners/linux-x64/kiwix/2.4.1/kiwix-tools-3.7.0-linux-x64.tar.gz  760 B</text>
+<text xml:space="preserve" x="621.6" y="248" textLength="210" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6">, kept, no longer planned</text>
+<text xml:space="preserve" x="0" y="266" textLength="655.2" lengthAdjust="spacingAndGlyphs" fill="#cccccc">   runners/macos-arm64/kiwix/2.4.1/kiwix-desktop-2.4.1-macos-arm64.zip  1.5 KB</text>
+<text xml:space="preserve" x="655.2" y="266" textLength="210" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6">, kept, no longer planned</text>
+<text xml:space="preserve" x="0" y="284" textLength="655.2" lengthAdjust="spacingAndGlyphs" fill="#cccccc">   runners/macos-arm64/kiwix/2.4.1/kiwix-tools-3.7.0-macos-arm64.tar.gz  700 B</text>
+<text xml:space="preserve" x="655.2" y="284" textLength="210" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6">, kept, no longer planned</text>
+<text xml:space="preserve" x="0" y="302" textLength="655.2" lengthAdjust="spacingAndGlyphs" fill="#cccccc">   runners/windows-x64/kiwix/2.4.1/kiwix-desktop-2.4.1-windows-x64.zip  1.6 KB</text>
+<text xml:space="preserve" x="655.2" y="302" textLength="210" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6">, kept, no longer planned</text>
+<text xml:space="preserve" x="0" y="320" textLength="655.2" lengthAdjust="spacingAndGlyphs" fill="#cccccc">   runners/windows-x64/kiwix/2.4.1/kiwix-tools-3.7.0-windows-x64.tar.gz  730 B</text>
+<text xml:space="preserve" x="655.2" y="320" textLength="210" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6">, kept, no longer planned</text>
+<text xml:space="preserve" x="8.4" y="356" textLength="235.20000000000002" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">Unchanged: 16 files, 24.9 KB</text>
+<text xml:space="preserve" x="8.4" y="572" textLength="235.20000000000002" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">To download: 2 files, 1.7 KB</text>
+<text xml:space="preserve" x="8.4" y="590" textLength="92.4" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6">Same as  $ </text>
+<text xml:space="preserve" x="100.80000000000001" y="590" textLength="865.2" lengthAdjust="spacingAndGlyphs" fill="#11a8cd">svalbard update --kit /var/folders/2_/vp34lpn54jb98yk33ns76sc80000gn/T/svalbard-wizard-update-13214/kit</text>
+<text xml:space="preserve" x="8.4" y="608" textLength="722.4" lengthAdjust="spacingAndGlyphs" fill="#11a8cd">--catalog-url http://127.0.0.1:64926/catalog-free.json --api http://127.0.0.1:64926/v1</text>
+<text xml:space="preserve" x="8.4" y="626" textLength="546" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6">Enter applies the update. Kept files stay until `svalbard prune`.</text>
+<text xml:space="preserve" x="8.4" y="644" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">↑↓</text>
+<text xml:space="preserve" x="25.200000000000003" y="644" textLength="84" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6"> scroll   </text>
+<text xml:space="preserve" x="109.2" y="644" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">enter</text>
+<text xml:space="preserve" x="151.20000000000002" y="644" textLength="75.60000000000001" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6"> apply   </text>
+<text xml:space="preserve" x="226.8" y="644" textLength="25.200000000000003" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">esc</text>
+<text xml:space="preserve" x="252" y="644" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6"> back   </text>
+<text xml:space="preserve" x="319.2" y="644" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">?</text>
+<text xml:space="preserve" x="327.6" y="644" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6"> help   </text>
+<text xml:space="preserve" x="394.8" y="644" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">q</text>
+<text xml:space="preserve" x="403.20000000000005" y="644" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6"> quit   </text>
+</svg>
