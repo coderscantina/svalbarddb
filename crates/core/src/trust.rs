@@ -10,13 +10,15 @@ const PRODUCTION_KEYS: &[(&str, &str)] =
     &[("2026-1", "rBmpbyPCkNX6Nf7FYKAG5HCRbAKrZUFAqWR56H2l/Z0=")];
 
 /// The fixture test key. Compiled into debug builds only, so tests and demos run against the
-/// local fixture server while release builds never trust it.
-#[cfg(debug_assertions)]
+/// local fixture server while release builds never trust it. The `test-key` feature also
+/// compiles it into a release build, for the test release that proves self-update across
+/// platforms without real keys. Published releases never enable it.
+#[cfg(any(debug_assertions, feature = "test-key"))]
 const DEBUG_KEYS: &[(&str, &str)] = &[(
     "test-1",
     include_str!("../../../fixtures/keys/test-signing.pub"),
 )];
-#[cfg(not(debug_assertions))]
+#[cfg(not(any(debug_assertions, feature = "test-key")))]
 const DEBUG_KEYS: &[(&str, &str)] = &[];
 
 /// The keys this build trusts.
