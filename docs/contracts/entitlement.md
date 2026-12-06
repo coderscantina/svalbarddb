@@ -41,7 +41,7 @@ Base URL `https://api.svalbarddb.com/v1`. JSON in and out. Every error is `{ "er
 | --- | --- | --- |
 | `POST /activate` | `{ key, device_id, device_label }` | `201` token, or `409 device_limit` with active device labels |
 | `POST /deactivate` | `{ key, device_id }` | `204` |
-| `POST /catalog-url` | `{ token }` | `200 { url, expires_at }` for the Pro catalog |
+| `POST /catalog-url` | `{ token }` | `200 { url, sig_url, expires_at }`: signed URLs for the Pro catalog and its signature |
 | `POST /stripe/webhook` | Stripe event | `200`. Signature checked timing-safe, events processed idempotently by event id |
 
 Webhook events handled: `checkout.session.completed` (issue key, email it), `charge.refunded` and `charge.dispute.created` (mark key revoked for the next catalog build).

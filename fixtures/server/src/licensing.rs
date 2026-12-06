@@ -1,6 +1,7 @@
 //! A fake licensing API under `/v1`, following `docs/contracts/entitlement.md` and the cloud
 //! repo's `docs/licensing.md`: `POST /v1/activate` and `POST /v1/deactivate`, in memory,
-//! signing tokens with the test key.
+//! signing tokens with the test key, and `POST /v1/catalog-url`, which points at this server's
+//! own Pro catalog.
 //!
 //! [`VALID_TEST_KEY`] activates, [`REVOKED_TEST_KEY`] answers `403 license_revoked` and every
 //! other well-formed key `404 unknown_key`.
@@ -16,29 +17,37 @@ use axum::routing::post;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use svalbard_schema::{
-    Entitlement, LicenseKey, Plan, SigningKey, Tier, Timestamp, sign_entitlement,
+    Entitlement, LicenseKey, Plan, SigningKey, Tier, Timestamp, TokenFile, sign_entitlement,
+    verify_entitlement,
 };
 
 use crate::server::lock;
-use crate::{REVOKED_TEST_KEY, TEST_KEY_ID, VALID_TEST_KEY};
+use crate::{REVOKED_TEST_KEY, TEST_KEY_ID, VALID_TEST_KEY, test_key_ring};
+
+/// The query a CloudFront signed URL carries. The server ignores queries.
+const SIGNED_QUERY: &str = "?Policy=x&Signature=y&Key-Pair-Id=z";
 
 /// Active devices per key, matching the contract.
 pub const DEVICE_LIMIT: usize = 5;
 
 struct Licensing {
     signing_key: SigningKey,
+    /// This server's base URL, for the Pro catalog URLs.
+    base_url: String,
     /// Active `(device_id, device_label)` pairs of [`VALID_TEST_KEY`], oldest first.
     active: Mutex<Vec<(String, String)>>,
 }
 
-pub(crate) fn router(signing_key: SigningKey) -> Router {
+pub(crate) fn router(signing_key: SigningKey, base_url: String) -> Router {
     let state = Arc::new(Licensing {
         signing_key,
+        base_url,
         active: Mutex::default(),
     });
     Router::new()
         .route("/v1/activate", post(activate))
         .route("/v1/deactivate", post(deactivate))
+        .route("/v1/catalog-url", post(catalog_url))
         .with_state(state)
 }
 
@@ -47,6 +56,11 @@ struct ActivateRequest {
     key: String,
     device_id: String,
     device_label: String,
+}
+
+#[derive(Deserialize)]
+struct CatalogUrlRequest {
+    token: TokenFile,
 }
 
 #[derive(Deserialize)]
@@ -120,6 +134,44 @@ async fn deactivate(State(state): State<Arc<Licensing>>, body: Bytes) -> Respons
     };
     lock(&state.active).retain(|(id, _)| *id != device_id);
     StatusCode::NO_CONTENT.into_response()
+}
+
+/// Signed-looking URLs for this server's Pro catalog and its signature, valid for an hour.
+async fn catalog_url(State(state): State<Arc<Licensing>>, body: Bytes) -> Response {
+    let Ok(request) = serde_json::from_slice::<CatalogUrlRequest>(&body) else {
+        return invalid("The body must be JSON with the documented fields.");
+    };
+    let now = Timestamp::now();
+    let verified = test_key_ring()
+        .ok()
+        .and_then(|ring| verify_entitlement(&request.token, &ring, now).ok());
+    let Some(entitlement) = verified else {
+        return error(
+            StatusCode::UNAUTHORIZED,
+            "invalid_token",
+            "The entitlement token is not valid.",
+            None,
+        );
+    };
+    let revoked = LicenseKey::parse(REVOKED_TEST_KEY).map(|key| key.hash());
+    if revoked.is_ok_and(|hash| hash == entitlement.license_hash) {
+        return error(
+            StatusCode::FORBIDDEN,
+            "license_revoked",
+            "This license has been revoked.",
+            None,
+        );
+    }
+    let url = format!("{}/catalog-pro.json", state.base_url);
+    let expires_at = Timestamp::from_second(now.as_second() + 3600).unwrap_or(now);
+    json_response(
+        StatusCode::OK,
+        &json!({
+            "url": format!("{url}{SIGNED_QUERY}"),
+            "sig_url": format!("{url}.sig{SIGNED_QUERY}"),
+            "expires_at": expires_at,
+        }),
+    )
 }
 
 /// Parses the key and device id, and answers for keys the fake does not activate.

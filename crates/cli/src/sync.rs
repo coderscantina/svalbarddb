@@ -1,7 +1,7 @@
 //! `svalbard sync`: download a plan onto a kit.
 
 use std::io::IsTerminal;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, bail};
 use svalbard_core::catalog;
 use svalbard_core::sync::{self, Event, EventSink, Options};
-use svalbard_schema::{FileStatus, Lock};
+use svalbard_schema::{Catalog, FileStatus, Lock};
 
 use crate::format::bytes;
 
@@ -62,6 +62,24 @@ async fn run_async(args: &Args) -> anyhow::Result<()> {
             .context("no verified catalog on the kit, pass --catalog-url to download one")?,
     };
 
+    let options = Options {
+        jobs: args.jobs,
+        jobs_per_host: args.jobs_per_host,
+        retries: args.retries,
+        client_binary: std::env::current_exe().ok(),
+        ..Options::default()
+    };
+    download(kit, &lock, &signed.catalog, &options).await
+}
+
+/// Downloads the pending files of `lock`, the kit's lock, printing progress, and reports
+/// the result. Fails when any file failed.
+pub(crate) async fn download(
+    kit: &Path,
+    lock: &Lock,
+    catalog: &Catalog,
+    options: &Options,
+) -> anyhow::Result<()> {
     let pending: Vec<_> = lock
         .files
         .iter()
@@ -107,15 +125,8 @@ async fn run_async(args: &Args) -> anyhow::Result<()> {
         })
     });
 
-    let options = Options {
-        jobs: args.jobs,
-        jobs_per_host: args.jobs_per_host,
-        retries: args.retries,
-        client_binary: std::env::current_exe().ok(),
-        ..Options::default()
-    };
     let started = Instant::now();
-    let report = sync::sync(kit, &signed.catalog, &options, events).await?;
+    let report = sync::sync(kit, catalog, options, events).await?;
     if let Some(ticker) = ticker {
         ticker.abort();
         eprintln!();
@@ -151,7 +162,7 @@ async fn run_async(args: &Args) -> anyhow::Result<()> {
     Ok(())
 }
 
-fn reqwest_client() -> anyhow::Result<reqwest::Client> {
+pub(crate) fn reqwest_client() -> anyhow::Result<reqwest::Client> {
     reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(20))
         .timeout(Duration::from_secs(60))

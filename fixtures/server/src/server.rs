@@ -42,7 +42,8 @@ pub enum Fault {
 /// (`"fault": null` clears it). Tests can serve their own bodies with
 /// [`publish`](Self::publish). Paths in [`inject`](Self::inject), [`clear`](Self::clear) and
 /// [`hits`](Self::hits) are URL paths such as `/catalog-free.json`; full URLs on this server
-/// work too. `POST /v1/activate` and `/v1/deactivate` are a fake licensing API, see
+/// work too. `POST /v1/activate`, `/v1/deactivate` and `/v1/catalog-url` are a fake licensing
+/// API, see
 /// [`api_url`](Self::api_url).
 pub struct FixtureServer {
     base_url: String,
@@ -85,7 +86,7 @@ impl FixtureServer {
             .route("/_fault", post(set_fault))
             .route("/{*path}", get(serve_path))
             .with_state(Arc::clone(&shared))
-            .merge(licensing::router(test_signing_key()?));
+            .merge(licensing::router(test_signing_key()?, base_url.clone()));
 
         let runtime = tokio::runtime::Builder::new_current_thread()
             .enable_all()

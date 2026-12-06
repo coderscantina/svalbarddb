@@ -8,6 +8,9 @@ use svalbard_schema::{Catalog, Tier};
 use crate::sync::write_atomic;
 use crate::trust;
 
+/// The free catalog. Provisional: the domain is not deployed yet.
+pub const DEFAULT_CATALOG_URL: &str = "https://catalog.svalbarddb.com/catalog-free.json";
+
 #[derive(Debug, thiserror::Error)]
 pub enum CatalogError {
     #[error("downloading {url}: {source}")]
@@ -46,9 +49,19 @@ pub fn verify(bytes: Vec<u8>, signature: String) -> Result<Signed, CatalogError>
 
 /// Downloads `url` and `<url>.sig` and verifies them.
 pub async fn fetch(client: &reqwest::Client, url: &str) -> Result<Signed, CatalogError> {
+    fetch_signed(client, url, &format!("{url}.sig")).await
+}
+
+/// Downloads the catalog and its signature from separate URLs and verifies them. Signed
+/// CloudFront URLs for the Pro catalog carry a query string, so the signature URL cannot be
+/// derived from the catalog URL.
+pub async fn fetch_signed(
+    client: &reqwest::Client,
+    url: &str,
+    sig_url: &str,
+) -> Result<Signed, CatalogError> {
     let bytes = get(client, url).await?;
-    let signature =
-        String::from_utf8_lossy(&get(client, &format!("{url}.sig")).await?).into_owned();
+    let signature = String::from_utf8_lossy(&get(client, sig_url).await?).into_owned();
     verify(bytes, signature)
 }
 
