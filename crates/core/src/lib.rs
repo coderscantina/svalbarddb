@@ -2,4 +2,5 @@
 //! update and verification. The CLI and TUI only call into this crate.
 
 pub mod host;
+pub mod plan;
 pub mod storage;

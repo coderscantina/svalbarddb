@@ -13,3 +13,6 @@ publish = false
 svalbard-schema.workspace = true
 sysinfo.workspace = true
 thiserror.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

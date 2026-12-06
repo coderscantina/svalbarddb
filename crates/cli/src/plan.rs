@@ -1,0 +1,443 @@
+//! `svalbard plan`: which variant each profile gets, what the kit holds and what does not fit.
+
+use std::path::{Path, PathBuf};
+
+use anyhow::{Context, bail};
+use svalbard_core::host::{self, Overrides};
+use svalbard_core::plan::{self, Hidden, Input, Item, Outcome, Pick, Plan, Suggestion};
+use svalbard_core::storage;
+use svalbard_schema::{Catalog, HostProfile, Platform, Selection, Storage, Timestamp};
+
+use crate::host::{kebab, kebab_name, read_catalog};
+
+/// Plan a kit: pick a variant per profile for each entry and check that it fits the drive.
+#[derive(clap::Args)]
+#[command(group = clap::ArgGroup::new("drive").required(true))]
+pub struct Args {
+    /// Catalog entry ids to put on the kit.
+    #[arg(required = true, value_name = "ENTRY")]
+    entries: Vec<String>,
+    /// Compiled catalog JSON.
+    #[arg(long, value_name = "FILE")]
+    catalog: PathBuf,
+    /// Host profile JSON, as `svalbard host --json` writes it. Repeatable.
+    #[arg(long, value_name = "FILE")]
+    profile: Vec<PathBuf>,
+    /// Catalog template to plan for. Repeatable. Without profiles or templates the kit
+    /// plans for this machine.
+    #[arg(long, value_name = "ID")]
+    template: Vec<String>,
+    /// Another platform to carry runners and svalbard builds for. Repeatable.
+    #[arg(long, value_name = "PLATFORM", value_parser = kebab::<Platform>)]
+    extra_platform: Vec<Platform>,
+    /// Drive capacity, such as 1TB, 500GB or a byte count.
+    #[arg(long, value_name = "SIZE", value_parser = size, group = "drive")]
+    capacity: Option<u64>,
+    /// Mounted drive to plan for; its capacity is used.
+    #[arg(long, value_name = "PATH", group = "drive")]
+    target: Option<PathBuf>,
+    /// Space kept free for runner caches and user data. Default: 2% of capacity.
+    #[arg(long, value_name = "SIZE", value_parser = size)]
+    reserve: Option<u64>,
+    /// Kit language, such as de. Repeatable. Default: the locale's language and en.
+    #[arg(long, value_name = "LANG")]
+    lang: Vec<String>,
+    /// Print the plan as a new kit's svalbard.lock.json.
+    #[arg(long)]
+    json: bool,
+}
+
+pub fn run(args: &Args) -> anyhow::Result<()> {
+    let catalog = read_catalog(&args.catalog)?;
+    let profiles = profiles(args, &catalog)?;
+    let selection = args
+        .entries
+        .iter()
+        .map(|id| {
+            let entry = catalog
+                .entries
+                .iter()
+                .find(|entry| &entry.id == id)
+                .with_context(|| format!("no entry `{id}` in {}", args.catalog.display()))?;
+            Ok(Selection {
+                slot: entry.slot,
+                entry: id.clone(),
+            })
+        })
+        .collect::<anyhow::Result<Vec<_>>>()?;
+    let capacity_bytes = match (args.capacity, &args.target) {
+        (Some(capacity), _) => capacity,
+        (None, Some(target)) => drive_capacity(target)?,
+        (None, None) => unreachable!("clap requires --capacity or --target"),
+    };
+    let languages = if args.lang.is_empty() {
+        default_languages()
+    } else {
+        args.lang.clone()
+    };
+    let input = Input {
+        catalog: &catalog,
+        profiles: &profiles,
+        extra_platforms: &args.extra_platform,
+        storage: Storage {
+            capacity_bytes,
+            reserve_bytes: args.reserve.unwrap_or(capacity_bytes / 50),
+        },
+        selection: &selection,
+        languages: &languages,
+        // The licensing client (milestone 08b) supplies the entitlement.
+        pro: false,
+        client_build_bytes: std::env::current_exe()
+            .and_then(std::fs::metadata)
+            .map_or(0, |meta| meta.len()),
+    };
+    let plan = plan::plan(&input);
+
+    if args.json {
+        let lock = plan.lock(
+            &input,
+            kit_id(),
+            Timestamp::now(),
+            env!("CARGO_PKG_VERSION").to_owned(),
+        );
+        println!("{}", serde_json::to_string_pretty(&lock)?);
+        for line in problems(&plan) {
+            eprintln!("{line}");
+        }
+    } else {
+        print_plan(&plan, &input);
+    }
+    let missing = plan.items.iter().filter(|item| !is_placed(item)).count();
+    if missing > 0 {
+        bail!(
+            "{missing} of {} selected entries are not on the kit",
+            plan.items.len()
+        );
+    }
+    Ok(())
+}
+
+fn profiles(args: &Args, catalog: &Catalog) -> anyhow::Result<Vec<HostProfile>> {
+    let mut profiles = args
+        .profile
+        .iter()
+        .map(|path| {
+            let bytes =
+                std::fs::read(path).with_context(|| format!("reading {}", path.display()))?;
+            serde_json::from_slice(&bytes).with_context(|| format!("parsing {}", path.display()))
+        })
+        .collect::<anyhow::Result<Vec<HostProfile>>>()?;
+    let detection = host::detect();
+    for id in &args.template {
+        let template = host::template(&catalog.profiles, id)?;
+        profiles.push(host::resolve(
+            &detection,
+            Some(template),
+            &Overrides::default(),
+        )?);
+    }
+    if profiles.is_empty() {
+        profiles.push(host::resolve(&detection, None, &Overrides::default())?);
+    }
+    for (n, profile) in profiles.iter().enumerate() {
+        if profiles[..n].iter().any(|other| other.id == profile.id) {
+            bail!("two profiles share the id `{}`", profile.id);
+        }
+    }
+    Ok(profiles)
+}
+
+/// The capacity of the mounted volume that holds `target`. On macOS the read-only system
+/// volume is mounted at `/`, so paths on the startup disk belong to its `Data` volume.
+fn drive_capacity(target: &Path) -> anyhow::Result<u64> {
+    let target = target
+        .canonicalize()
+        .with_context(|| format!("reading {}", target.display()))?;
+    let volumes = storage::volumes().context("listing volumes")?;
+    volumes
+        .iter()
+        .filter(|volume| target.starts_with(&volume.mount_point))
+        .max_by_key(|volume| volume.mount_point.as_os_str().len())
+        .or_else(|| {
+            volumes
+                .iter()
+                .find(|volume| volume.mount_point == Path::new("/System/Volumes/Data"))
+        })
+        .map(|volume| volume.capacity_bytes)
+        .with_context(|| format!("no writable volume holds {}", target.display()))
+}
+
+/// The locale's language plus English.
+fn default_languages() -> Vec<String> {
+    let locale = ["LC_ALL", "LC_MESSAGES", "LANG"]
+        .into_iter()
+        .filter_map(|name| std::env::var(name).ok())
+        .find(|value| !value.is_empty());
+    let mut languages: Vec<String> = locale
+        .as_deref()
+        .and_then(|locale| locale.split(['_', '.', '-']).next())
+        .filter(|lang| lang.len() == 2 && lang.chars().all(|c| c.is_ascii_lowercase()))
+        .map(str::to_owned)
+        .into_iter()
+        .collect();
+    if !languages.iter().any(|lang| lang == "en") {
+        languages.push("en".to_owned());
+    }
+    languages
+}
+
+/// A random version 4 UUID.
+fn kit_id() -> String {
+    let mut bytes: [u8; 16] = rand::random();
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    let hex: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
+    format!(
+        "{}-{}-{}-{}-{}",
+        &hex[..8],
+        &hex[8..12],
+        &hex[12..16],
+        &hex[16..20],
+        &hex[20..]
+    )
+}
+
+/// A byte count with an optional decimal unit: B, KB, MB, GB or TB.
+fn size(value: &str) -> Result<u64, String> {
+    let value = value.trim();
+    let split = value
+        .find(|c: char| !(c.is_ascii_digit() || c == '.'))
+        .unwrap_or(value.len());
+    let (number, unit) = value.split_at(split);
+    let scale: f64 = match unit.trim().to_ascii_uppercase().as_str() {
+        "" | "B" => 1.0,
+        "KB" => 1e3,
+        "MB" => 1e6,
+        "GB" => 1e9,
+        "TB" => 1e12,
+        other => return Err(format!("unknown unit `{other}`, use B, KB, MB, GB or TB")),
+    };
+    let number: f64 = number
+        .parse()
+        .map_err(|_| format!("`{value}` is not a size"))?;
+    Ok((number * scale).round() as u64)
+}
+
+fn print_plan(plan: &Plan, input: &Input) {
+    let platforms: Vec<String> = plan.platforms.iter().map(kebab_name).collect();
+    println!(
+        "Kit for {} on {}",
+        count(input.profiles.len(), "profile"),
+        platforms.join(", ")
+    );
+    println!();
+
+    let mut rows = vec![
+        std::iter::once("slot".to_owned())
+            .chain(std::iter::once("entry".to_owned()))
+            .chain(input.profiles.iter().map(|profile| profile.id.clone()))
+            .chain(std::iter::once("adds".to_owned()))
+            .collect::<Vec<_>>(),
+    ];
+    for item in &plan.items {
+        let adds = match &item.outcome {
+            Outcome::Placed { bytes } => bytes_text(*bytes),
+            Outcome::TooBig { .. } => "does not fit".to_owned(),
+            Outcome::NoFit => "no fit".to_owned(),
+            Outcome::Hidden(_) => "not offered".to_owned(),
+        };
+        let cells = input.profiles.iter().map(|profile| {
+            item.picks
+                .iter()
+                .find(|pick| pick.profile == profile.id)
+                .map_or("-".to_owned(), pick_text)
+        });
+        rows.push(
+            [
+                kebab_name(&item.selection.slot),
+                item.selection.entry.clone(),
+            ]
+            .into_iter()
+            .chain(cells)
+            .chain(std::iter::once(adds))
+            .collect(),
+        );
+    }
+    let mut svalbard = vec!["svalbard".to_owned(), count(plan.platforms.len(), "build")];
+    svalbard.extend(input.profiles.iter().map(|_| String::new()));
+    svalbard.push(bytes_text(plan.client_bytes));
+    rows.push(svalbard);
+    print_table(&rows);
+
+    println!();
+    println!(
+        "Uses {} of {} ({} drive, {} reserved)",
+        bytes_text(plan.used_bytes()),
+        bytes_text(plan.budget_bytes),
+        bytes_text(input.storage.capacity_bytes),
+        bytes_text(input.storage.reserve_bytes),
+    );
+    let problems = problems(plan);
+    if !problems.is_empty() {
+        println!();
+        for line in problems {
+            println!("{line}");
+        }
+    }
+}
+
+/// What did not make it onto the kit, and what would help.
+fn problems(plan: &Plan) -> Vec<String> {
+    let mut lines = Vec::new();
+    let too_big: Vec<&Item> = plan
+        .items
+        .iter()
+        .filter(|item| matches!(item.outcome, Outcome::TooBig { .. }))
+        .collect();
+    if !too_big.is_empty() {
+        lines.push("Does not fit".to_owned());
+        for item in too_big {
+            let Outcome::TooBig {
+                bytes,
+                available,
+                suggestions,
+            } = &item.outcome
+            else {
+                continue;
+            };
+            lines.push(format!(
+                "  {} needs {}, {} left: {} short",
+                name(&item.selection),
+                bytes_text(*bytes),
+                bytes_text(*available),
+                bytes_text(bytes - available),
+            ));
+            for suggestion in suggestions {
+                lines.push(match suggestion {
+                    Suggestion::SmallerVariant { picks, bytes } => format!(
+                        "    a smaller variant fits: {}, needs {}",
+                        picks
+                            .iter()
+                            .filter_map(|pick| {
+                                pick.variant
+                                    .as_ref()
+                                    .map(|variant| format!("{variant} on {}", pick.profile))
+                            })
+                            .collect::<Vec<_>>()
+                            .join(", "),
+                        bytes_text(*bytes),
+                    ),
+                    Suggestion::Drop { selection, frees } => format!(
+                        "    dropping {} frees {}",
+                        name(selection),
+                        bytes_text(*frees)
+                    ),
+                });
+            }
+        }
+        if let Some(capacity) = plan.needed_capacity_bytes {
+            lines.push(format!(
+                "  A {} drive holds all of it.",
+                bytes_text(capacity)
+            ));
+        }
+    }
+
+    let left_out: Vec<String> = plan
+        .items
+        .iter()
+        .filter_map(|item| {
+            let reason = match item.outcome {
+                Outcome::Placed { .. } | Outcome::TooBig { .. } => return None,
+                Outcome::NoFit => "no variant fits any profile".to_owned(),
+                Outcome::Hidden(hidden) => hidden_text(hidden),
+            };
+            Some(format!("  {}: {reason}", name(&item.selection)))
+        })
+        .collect();
+    if !left_out.is_empty() {
+        if !lines.is_empty() {
+            lines.push(String::new());
+        }
+        lines.push("Not on the kit".to_owned());
+        lines.extend(left_out);
+    }
+    lines
+}
+
+fn hidden_text(hidden: Hidden) -> String {
+    match hidden {
+        Hidden::Unknown => "not in the catalog".to_owned(),
+        Hidden::WrongSlot(slot) => format!("the catalog lists it under {}", kebab_name(&slot)),
+        Hidden::Runner => "a runner, it comes with the models that need it".to_owned(),
+        Hidden::Deprecated => "deprecated, no longer offered for new kits".to_owned(),
+        Hidden::Vanished => "gone upstream".to_owned(),
+        Hidden::Pro => "needs Pro".to_owned(),
+        Hidden::Language => "not in a kit language".to_owned(),
+    }
+}
+
+fn is_placed(item: &Item) -> bool {
+    matches!(item.outcome, Outcome::Placed { .. })
+}
+
+fn name(selection: &Selection) -> String {
+    format!("{} {}", kebab_name(&selection.slot), selection.entry)
+}
+
+fn pick_text(pick: &Pick) -> String {
+    match (&pick.variant, &pick.runner) {
+        (Some(variant), Some(runner)) => format!("{variant} ({runner})"),
+        (Some(variant), None) => variant.clone(),
+        (None, _) => "-".to_owned(),
+    }
+}
+
+fn count(n: usize, noun: &str) -> String {
+    format!("{n} {noun}{}", if n == 1 { "" } else { "s" })
+}
+
+/// Left-aligned columns, the last one right-aligned.
+fn print_table(rows: &[Vec<String>]) {
+    let columns = rows[0].len();
+    let widths: Vec<usize> = (0..columns)
+        .map(|column| rows.iter().map(|row| row[column].len()).max().unwrap_or(0))
+        .collect();
+    for row in rows {
+        let mut line = String::from(" ");
+        for (column, cell) in row.iter().enumerate() {
+            let width = widths[column];
+            if column + 1 == columns {
+                line.push_str(&format!(" {cell:>width$}"));
+            } else {
+                line.push_str(&format!(" {cell:<width$}"));
+            }
+        }
+        println!("{}", line.trim_end());
+    }
+}
+
+/// Decimal units, the way drive capacities are sold.
+fn bytes_text(size: u64) -> String {
+    let units = [(1e12, "TB"), (1e9, "GB"), (1e6, "MB"), (1e3, "KB")];
+    units
+        .iter()
+        .find(|(scale, _)| size as f64 >= *scale)
+        .map_or(format!("{size} B"), |(scale, unit)| {
+            format!("{:.1} {unit}", size as f64 / scale)
+        })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sizes_take_decimal_units() {
+        assert_eq!(size("1TB"), Ok(1_000_000_000_000));
+        assert_eq!(size("1.5 GB"), Ok(1_500_000_000));
+        assert_eq!(size("300000"), Ok(300_000));
+        assert!(size("2 GiB").is_err());
+        assert!(size("lots").is_err());
+    }
+}

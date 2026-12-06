@@ -1,6 +1,7 @@
 //! The `svalbard` command.
 
 mod host;
+mod plan;
 
 use clap::{Parser, Subcommand};
 
@@ -15,10 +16,12 @@ struct Cli {
 #[derive(Subcommand)]
 enum Command {
     Host(host::Args),
+    Plan(plan::Args),
 }
 
 fn main() -> anyhow::Result<()> {
     match Cli::parse().command {
         Command::Host(args) => host::run(&args),
+        Command::Plan(args) => plan::run(&args),
     }
 }
