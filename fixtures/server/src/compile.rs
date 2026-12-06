@@ -5,22 +5,11 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use sha2::{Digest, Sha256};
-use svalbard_schema::{Catalog, CatalogProfile, Entry, FileRef, Tier, Timestamp, Variants};
+use svalbard_schema::{Catalog, CatalogSource, Entry, FileRef, Tier, Variants};
 
 use crate::{COMMITTED_BASE, Error, test_signing_key};
-
-/// The catalog-level fields, read from `catalog/catalog.toml`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct CatalogSource {
-    pub revision: String,
-    pub issued_at: Timestamp,
-    pub minimum_client: String,
-    pub revoked_licenses: Vec<String>,
-    pub profiles: Vec<CatalogProfile>,
-}
 
 /// Every file a build produces, keyed by its path relative to the fixtures dir.
 pub type Outputs = BTreeMap<PathBuf, Vec<u8>>;
@@ -34,6 +23,11 @@ const GENERATED_DIRS: [&str; 2] = ["files", "catalog/dist"];
 pub fn build(fixtures: &Path) -> Result<Outputs, Error> {
     let catalog_dir = fixtures.join("catalog");
     let source: CatalogSource = read_toml(&catalog_dir.join("catalog.toml"))?;
+    let (Some(revision), Some(issued_at)) = (source.revision.clone(), source.issued_at) else {
+        return Err(Error::Invalid(
+            "catalog/catalog.toml: fixtures need a fixed `revision` and `issued_at`".into(),
+        ));
+    };
     let mut outputs = Outputs::new();
     let mut entries = Vec::new();
     for path in entry_sources(&catalog_dir)? {
@@ -59,8 +53,8 @@ pub fn build(fixtures: &Path) -> Result<Outputs, Error> {
     for tier in [Tier::Free, Tier::Pro] {
         let catalog = Catalog {
             schema: 1,
-            revision: source.revision.clone(),
-            issued_at: source.issued_at,
+            revision: revision.clone(),
+            issued_at,
             tier,
             entries: entries
                 .iter()

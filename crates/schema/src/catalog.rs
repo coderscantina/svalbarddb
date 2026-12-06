@@ -185,6 +185,23 @@ pub struct CatalogProfile {
     pub gpu: Gpu,
 }
 
+/// The catalog-level fields curators keep in `catalog/catalog.toml`, next to the entry
+/// sources. A build fills `revision` and `issued_at` when the source leaves them out, and
+/// may add revoked license hashes from other sources to `revoked_licenses`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CatalogSource {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub issued_at: Option<Timestamp>,
+    pub minimum_client: String,
+    /// Lowercase hex sha256 of revoked license keys.
+    #[serde(default)]
+    pub revoked_licenses: Vec<String>,
+    pub profiles: Vec<CatalogProfile>,
+}
+
 /// The compiled catalog, published as canonical JSON with a detached signature.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

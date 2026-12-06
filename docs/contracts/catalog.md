@@ -76,6 +76,28 @@ Rules:
 - An entry with `languages` is offered only when it shares a language with the kit. An entry without it is language-neutral.
 - No runner may update itself or reach a cloud model. Ollama is excluded for both reasons ([seed catalog](catalog-seed.md#rules-for-every-entry)).
 
+## Catalog source (TOML, cloud repo)
+
+The catalog-level fields live in `catalog/catalog.toml`, next to the entry directories. `CatalogSource` in `svalbard-schema` reads it.
+
+```toml
+minimum_client = "2026.12.0"
+revoked_licenses = []           # optional; sha256 hashes revoked by hand
+revision = "2026.12.06.1"       # optional; the build supplies it when absent
+issued_at = "2026-12-06T12:00:00Z"  # optional; the build supplies it when absent
+
+[[profiles]]
+id = "m-series-24"
+label = "M-series Mac 24GB"
+platform = "macos-arm64"
+ram_gb = 24
+unified_gb = 24
+gpu = "apple"
+```
+
+- The cloud pipeline leaves `revision` and `issued_at` out and sets them per build. Fixtures pin both so their output stays reproducible.
+- The compiled `revoked_licenses` is this list plus the hashes the licensing service marked revoked, sorted and without duplicates.
+
 ## Fit rule
 
 A variant fits a host profile when the profile's dedicated VRAM is at least `min_vram_gb`, or the profile has unified memory of at least `min_unified_gb`, or (with no `min_vram_gb` set) system RAM is at least `min_ram_gb`, and at least one of its runners has a build for the profile's platform. The planner picks, per slot and profile, the best fitting variant the user selected, then sums unique files across all profiles plus runners for every platform in the kit. "Best" is the catalog order of variants, which curators keep from strongest to smallest.
