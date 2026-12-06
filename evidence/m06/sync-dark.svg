@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1008" height="648" viewBox="0 0 1008 648">
+<style>text{font-family:Menlo,'DejaVu Sans Mono',monospace;font-size:14px;white-space:pre}</style>
+<rect width="100%" height="100%" fill="#1e1e1e"/>
+<text xml:space="preserve" x="0" y="14" textLength="84" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold"> svalbard </text>
+<text xml:space="preserve" x="100.80000000000001" y="14" textLength="386.40000000000003" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6"> Profiles  ›  Storage  ›  Slots  ›  Review  › </text>
+<rect x="487.20000000000005" y="0" width="50.400000000000006" height="18" fill="#cccccc"/>
+<text xml:space="preserve" x="487.20000000000005" y="14" textLength="50.400000000000006" lengthAdjust="spacingAndGlyphs" fill="#1e1e1e" font-weight="bold"> Sync </text>
+<text xml:space="preserve" x="0" y="50" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#cccccc"> Synced </text>
+<text xml:space="preserve" x="67.2" y="50" textLength="672" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">/var/folders/2_/vp34lpn54jb98yk33ns76sc80000gn/T/svalbard-wizard-render-3297/kit</text>
+<text xml:space="preserve" x="0" y="86" textLength="176.4" lengthAdjust="spacingAndGlyphs" fill="#cccccc"> 13.0 KB of 13.0 KB  </text>
+<text xml:space="preserve" x="176.4" y="86" textLength="823.2" lengthAdjust="spacingAndGlyphs" fill="#11a8cd">──────────────────────────────────────────────────────────────────────────────────────────────────</text>
+<text xml:space="preserve" x="8.4" y="104" textLength="991.2" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6">10 of 10 files, 101.4 KB/s, 0 retries, 0 failed                                                                       </text>
+<text xml:space="preserve" x="0" y="140" textLength="1008" lengthAdjust="spacingAndGlyphs" fill="#cccccc"> Downloaded 10 files, 13.0 KB in 0.1 s, 101.4 KB/s                                                                      </text>
+<text xml:space="preserve" x="8.4" y="158" textLength="789.6" lengthAdjust="spacingAndGlyphs" fill="#e5e510">No svalbard build in bin/ for windows-x64. Run sync from a machine of that platform to add it.</text>
+<text xml:space="preserve" x="8.4" y="176" textLength="529.2" lengthAdjust="spacingAndGlyphs" fill="#0dbc79">Verified: 10 files ok, 0 missing, 0 corrupt, 0 pending, 0 extra</text>
+<text xml:space="preserve" x="8.4" y="194" textLength="210" lengthAdjust="spacingAndGlyphs" fill="#0dbc79">The kit matches its lock.</text>
+<text xml:space="preserve" x="8.4" y="644" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">enter</text>
+<text xml:space="preserve" x="50.400000000000006" y="644" textLength="100.80000000000001" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6"> open kit   </text>
+<text xml:space="preserve" x="151.20000000000002" y="644" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">?</text>
+<text xml:space="preserve" x="159.6" y="644" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6"> help   </text>
+<text xml:space="preserve" x="226.8" y="644" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">q</text>
+<text xml:space="preserve" x="235.20000000000002" y="644" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6"> quit   </text>
+</svg>

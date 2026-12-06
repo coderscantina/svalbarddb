@@ -5,6 +5,7 @@ mod host;
 mod license;
 mod plan;
 mod sync;
+mod tui;
 mod verify;
 
 use clap::{Parser, Subcommand};
@@ -14,7 +15,7 @@ use clap::{Parser, Subcommand};
 #[command(name = "svalbard", version)]
 struct Cli {
     #[command(subcommand)]
-    command: Command,
+    command: Option<Command>,
 }
 
 #[derive(Subcommand)]
@@ -25,15 +26,20 @@ enum Command {
     Activate(license::ActivateArgs),
     Deactivate(license::DeactivateArgs),
     Plan(plan::Args),
+    Wizard(tui::Args),
 }
 
 fn main() -> anyhow::Result<()> {
-    match Cli::parse().command {
+    let Some(command) = Cli::parse().command else {
+        return tui::run_bare();
+    };
+    match command {
         Command::Host(args) => host::run(&args),
         Command::Sync(args) => sync::run(&args),
         Command::Verify(args) => verify::run(&args),
         Command::Activate(args) => license::activate(&args),
         Command::Deactivate(args) => license::deactivate(&args),
         Command::Plan(args) => plan::run(&args),
+        Command::Wizard(args) => tui::run(&args),
     }
 }

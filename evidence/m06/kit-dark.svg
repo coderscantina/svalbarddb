@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1008" height="648" viewBox="0 0 1008 648">
+<style>text{font-family:Menlo,'DejaVu Sans Mono',monospace;font-size:14px;white-space:pre}</style>
+<rect width="100%" height="100%" fill="#1e1e1e"/>
+<text xml:space="preserve" x="0" y="14" textLength="84" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold"> svalbard </text>
+<rect x="100.80000000000001" y="0" width="42" height="18" fill="#cccccc"/>
+<text xml:space="preserve" x="100.80000000000001" y="14" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#1e1e1e" font-weight="bold"> Kit </text>
+<text xml:space="preserve" x="0" y="50" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#cccccc"> Kit at </text>
+<text xml:space="preserve" x="67.2" y="50" textLength="672" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">/var/folders/2_/vp34lpn54jb98yk33ns76sc80000gn/T/svalbard-wizard-render-3297/kit</text>
+<text xml:space="preserve" x="8.4" y="86" textLength="117.60000000000001" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6">  Catalog     </text>
+<text xml:space="preserve" x="126" y="86" textLength="882" lengthAdjust="spacingAndGlyphs" fill="#cccccc">free, revision 2026.12.06.1                                                                              </text>
+<text xml:space="preserve" x="8.4" y="104" textLength="117.60000000000001" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6">  Profiles    </text>
+<text xml:space="preserve" x="126" y="104" textLength="882" lengthAdjust="spacingAndGlyphs" fill="#cccccc">studio (studio), rtx-16-32 (RTX 16GB VRAM, 32GB RAM)                                                     </text>
+<text xml:space="preserve" x="8.4" y="122" textLength="117.60000000000001" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6">  Platforms   </text>
+<text xml:space="preserve" x="126" y="122" textLength="882" lengthAdjust="spacingAndGlyphs" fill="#cccccc">macos-arm64, windows-x64                                                                                 </text>
+<text xml:space="preserve" x="8.4" y="140" textLength="117.60000000000001" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6">  Entries     </text>
+<text xml:space="preserve" x="126" y="140" textLength="882" lengthAdjust="spacingAndGlyphs" fill="#cccccc">chat qwen3.8-4b, stt whisper-small, tts kokoro-82m                                                       </text>
+<text xml:space="preserve" x="8.4" y="158" textLength="117.60000000000001" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6">  Storage     </text>
+<text xml:space="preserve" x="126" y="158" textLength="882" lengthAdjust="spacingAndGlyphs" fill="#cccccc">600.0 KB drive, 12.0 KB reserved                                                                         </text>
+<text xml:space="preserve" x="8.4" y="176" textLength="117.60000000000001" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6">  Files       </text>
+<text xml:space="preserve" x="126" y="176" textLength="882" lengthAdjust="spacingAndGlyphs" fill="#cccccc">10 present (13.0 KB), 0 pending (0 B)                                                                    </text>
+<text xml:space="preserve" x="8.4" y="212" textLength="58.800000000000004" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">Actions</text>
+<rect x="8.4" y="216" width="33.6" height="18" fill="#11a8cd"/>
+<text xml:space="preserve" x="8.4" y="230" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#1e1e1e">  › </text>
+<rect x="42" y="216" width="210" height="18" fill="#cccccc"/>
+<text xml:space="preserve" x="42" y="230" textLength="210" lengthAdjust="spacingAndGlyphs" fill="#1e1e1e">Verify every file offline</text>
+<text xml:space="preserve" x="8.4" y="248" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#11a8cd">  › </text>
+<text xml:space="preserve" x="42" y="248" textLength="966" lengthAdjust="spacingAndGlyphs" fill="#cccccc">Plan a new kit in another folder                                                                                   </text>
+<text xml:space="preserve" x="8.4" y="644" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">↑↓</text>
+<text xml:space="preserve" x="25.200000000000003" y="644" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6"> move   </text>
+<text xml:space="preserve" x="92.4" y="644" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">enter</text>
+<text xml:space="preserve" x="134.4" y="644" textLength="58.800000000000004" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6"> run   </text>
+<text xml:space="preserve" x="193.20000000000002" y="644" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">?</text>
+<text xml:space="preserve" x="201.60000000000002" y="644" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6"> help   </text>
+<text xml:space="preserve" x="268.8" y="644" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">q</text>
+<text xml:space="preserve" x="277.2" y="644" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6"> quit   </text>
+</svg>
