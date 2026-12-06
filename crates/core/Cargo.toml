@@ -10,6 +10,14 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+base64.workspace = true
+rand.workspace = true
+reqwest = { workspace = true, features = ["blocking", "json", "rustls"] }
+serde.workspace = true
+serde_json.workspace = true
 svalbard-schema.workspace = true
 sysinfo.workspace = true
 thiserror.workspace = true
+
+[dev-dependencies]
+svalbard-fixtures.workspace = true
