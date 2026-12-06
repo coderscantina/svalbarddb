@@ -9,9 +9,10 @@ SvalbardDB is a Rust CLI and TUI (`svalbard`) that plans, downloads, verifies an
 3. [Kit layout contract](contracts/kit-layout.md): the drive tree, `svalbard.lock.json`, host profiles.
 4. [Entitlement contract](contracts/entitlement.md): license keys, signed entitlements, the licensing API.
 5. [Seed catalog](contracts/catalog-seed.md): the categories and software picks for v1.
-6. [Milestone index](milestones/README.md): dependency order, parallel work, briefs.
-7. [Development workflow](development-workflow.md): ownership, shared interfaces, completion evidence.
-8. [Decisions](decisions/): the records behind the briefing. Read the ones your milestone links.
+6. [Release manifest contract](contracts/release.md): the signed manifest self-update reads.
+7. [Milestone index](milestones/README.md): dependency order, parallel work, briefs.
+8. [Development workflow](development-workflow.md): ownership, shared interfaces, completion evidence.
+9. [Decisions](decisions/): the records behind the briefing. Read the ones your milestone links.
 
 ## Requirements that drive the design
 

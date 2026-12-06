@@ -125,7 +125,7 @@ A variant fits a host profile when the profile's dedicated VRAM is at least `min
 
 ## Signing
 
-The compiled JSON is serialized canonically (sorted keys, no whitespace) and signed with Ed25519. It is published as `catalog-<tier>.json` with a detached `catalog-<tier>.json.sig` (base64). `svalbard` verifies against the public keys built into the binary and refuses unsigned or badly signed catalogs. The published file is exactly the signed canonical bytes: `svalbard` verifies those bytes against each built-in key before it parses them. Keys are sorted by their UTF-8 bytes, and the `.sig` file is standard padded base64 of the 64-byte signature. The same key pair signs the self-update release manifest.
+The compiled JSON is serialized canonically (sorted keys, no whitespace) and signed with Ed25519. It is published as `catalog-<tier>.json` with a detached `catalog-<tier>.json.sig` (base64). `svalbard` verifies against the public keys built into the binary and refuses unsigned or badly signed catalogs. The published file is exactly the signed canonical bytes: `svalbard` verifies those bytes against each built-in key before it parses them. Keys are sorted by their UTF-8 bytes, and the `.sig` file is standard padded base64 of the 64-byte signature. The same key pair signs the self-update [release manifest](release.md).
 
 ## Upstream status
 

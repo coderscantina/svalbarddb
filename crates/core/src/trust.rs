@@ -3,9 +3,11 @@
 
 use svalbard_schema::KeyRing;
 
-/// Key id and base64 public key of every production key. Empty until the production key
-/// pair exists; adding one needs Mike's approval.
-const PRODUCTION_KEYS: &[(&str, &str)] = &[];
+/// Key id and base64 public key of every production key. Adding or rotating one needs
+/// Mike's approval. The private seed of `2026-1` lives in the Secrets Manager secret
+/// `svalbarddb/production/signing-key`.
+const PRODUCTION_KEYS: &[(&str, &str)] =
+    &[("2026-1", "rBmpbyPCkNX6Nf7FYKAG5HCRbAKrZUFAqWR56H2l/Z0=")];
 
 /// The fixture test key. Compiled into debug builds only, so tests and demos run against the
 /// local fixture server while release builds never trust it.

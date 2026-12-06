@@ -39,9 +39,11 @@ pub enum Fault {
 ///
 /// Routes: `GET /files/<path>`, `GET /catalog-<tier>.json` and `.json.sig`, and
 /// `POST /_fault` with `{"path": "/files/...", "fault": {"kind": "slow", "bytes_per_sec": 1024}}`
-/// (`"fault": null` clears it). Paths in [`inject`](Self::inject), [`clear`](Self::clear) and
+/// (`"fault": null` clears it). Tests can serve their own bodies with
+/// [`publish`](Self::publish). Paths in [`inject`](Self::inject), [`clear`](Self::clear) and
 /// [`hits`](Self::hits) are URL paths such as `/catalog-free.json`; full URLs on this server
-/// work too. `POST /v1/activate` and `/v1/deactivate` are a fake licensing API, see
+/// work too. `POST /v1/activate`, `/v1/deactivate` and `/v1/catalog-url` are a fake licensing
+/// API, see
 /// [`api_url`](Self::api_url).
 pub struct FixtureServer {
     base_url: String,
@@ -54,6 +56,9 @@ struct Shared {
     files_dir: PathBuf,
     /// Catalog and signature bodies by URL path.
     catalogs: HashMap<String, Bytes>,
+    /// Bodies tests put up with [`FixtureServer::publish`], by URL path. They win over
+    /// catalogs and files.
+    published: Mutex<HashMap<String, Bytes>>,
     faults: Mutex<HashMap<String, Fault>>,
     hits: Mutex<HashMap<String, u64>>,
 }
@@ -73,6 +78,7 @@ impl FixtureServer {
         let shared = Arc::new(Shared {
             files_dir: fixtures_dir().join("files"),
             catalogs: load_catalogs(&base_url)?,
+            published: Mutex::default(),
             faults: Mutex::default(),
             hits: Mutex::default(),
         });
@@ -80,7 +86,7 @@ impl FixtureServer {
             .route("/_fault", post(set_fault))
             .route("/{*path}", get(serve_path))
             .with_state(Arc::clone(&shared))
-            .merge(licensing::router(test_signing_key()?));
+            .merge(licensing::router(test_signing_key()?, base_url.clone()));
 
         let runtime = tokio::runtime::Builder::new_current_thread()
             .enable_all()
@@ -122,6 +128,13 @@ impl FixtureServer {
     /// URL of `catalog-<tier>.json`. Its signature is at the same URL plus `.sig`.
     pub fn catalog_url(&self, tier: Tier) -> String {
         format!("{}{}", self.base_url, catalog_path(tier))
+    }
+
+    /// Serves `body` at `path` from now on, in place of any catalog or file there. For a
+    /// catalog revision or a release manifest a test signs itself.
+    pub fn publish(&self, path: &str, body: impl Into<Bytes>) {
+        let key = self.key(path);
+        lock(&self.shared.published).insert(key, body.into());
     }
 
     pub fn inject(&self, path: &str, fault: Fault) {
@@ -281,6 +294,9 @@ async fn serve_path(State(shared): State<Arc<Shared>>, uri: Uri, headers: Header
 
 impl Shared {
     async fn load(&self, path: &str) -> Option<Bytes> {
+        if let Some(body) = lock(&self.published).get(path) {
+            return Some(body.clone());
+        }
         if let Some(catalog) = self.catalogs.get(path) {
             return Some(catalog.clone());
         }

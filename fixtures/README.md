@@ -58,9 +58,10 @@ The server also fakes the licensing API under `/v1` (`server.api_url()` from tes
 | --- | --- |
 | `POST /v1/activate` `{key, device_id, device_label}` | `201` token for `SVAL-VA1D-TEST-0007`, `409 device_limit` with `active_devices` on a sixth device, `403 license_revoked` for `SVAL-REV0-KEDT-ESTP`, `404 unknown_key` for any other key |
 | `POST /v1/deactivate` `{key, device_id}` | `204`, also for a device that is not active |
+| `POST /v1/catalog-url` `{token: {payload, sig}}` | `200 {url, sig_url, expires_at}` pointing at this server's `/catalog-pro.json` and its `.sig` with a fake CloudFront query (ignored), `401 invalid_token` for a token that does not verify with the test key, `403 license_revoked` for a token of `SVAL-REV0-KEDT-ESTP` |
 
 ```sh
 SVALBARD_CONFIG_DIR=/tmp/svalbard-demo cargo run -p svalbard-cli -- activate SVAL-VA1D-TEST-0007 --api http://127.0.0.1:8765/v1
 ```
 
-From tests: `server.inject(path, fault)`, `server.clear(path)` and `server.hits(path)` (GET requests seen). `path` is a URL path such as `/catalog-free.json` or a full URL on the server.
+From tests: `server.inject(path, fault)`, `server.clear(path)`, `server.hits(path)` (GET requests seen) and `server.publish(path, bytes)`, which serves a body the test made, such as a newer signed catalog or a release manifest, in place of anything at that path. `path` is a URL path such as `/catalog-free.json` or a full URL on the server.

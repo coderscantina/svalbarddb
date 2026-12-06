@@ -10,7 +10,7 @@ Mark a milestone complete only after its acceptance criteria pass and an evidenc
 | [02](02-workspace-host-detection.md) | Workspace scaffold and host detection | 01 | Client engineer | Complete except the second reference host and CI on four platforms, [evidence](../../evidence/m02-workspace-host-detection.md) |
 | [03](03-planner.md) | Planner | 01, 02 | Client engineer | Complete, timing verified on one Mac only, [evidence](../../evidence/m03-planner.md) |
 | [04](04-sync-engine.md) | Sync engine | 01, 02 | Client engineer | Complete, verified on one Mac only, [evidence](../../evidence/m04-sync-engine.md) |
-| [05](05-update-self-update.md) | Update and self-update | 03, 04 | Client engineer | Not started |
+| [05](05-update-self-update.md) | Update and self-update | 03, 04 | Client engineer | Complete, verified on one Mac only, [evidence](../../evidence/m05-update-self-update.md) |
 | [06](06-tui-wizard.md) | TUI wizard | 03, 04 | Client engineer | Not started |
 | [07](07-catalog-pipeline.md) | Catalog pipeline | 01 | Cloud engineer | Complete except the AWS deploy, staging key and S3 publish (Mike), evidence in the cloud repo at `evidence/m07-catalog-pipeline.md` |
 | [08](08-licensing-service.md) | Licensing service | 01 | Cloud engineer | Complete except the AWS deploy, staging token and Stripe and SES setup (Mike), evidence in the cloud repo at `evidence/m08-licensing-service.md` |
@@ -28,18 +28,21 @@ None.
 
 ## Known gaps
 
-- Contract request from 08 for `docs/contracts/entitlement.md` (additive): the API error codes and the `/catalog-url` shape (`{ token: <token file object> }` in, `{ url, sig_url, expires_at }` out) that the cloud repo's `docs/licensing.md` defines. 08b reads `active_devices` already; `/catalog-url` has no client yet.
+- Contract request from 08 for `docs/contracts/entitlement.md` (additive): the API error codes that the cloud repo's `docs/licensing.md` defines. 08b reads `active_devices`; 05 added `sig_url` to `/catalog-url` and its client.
 - The licensing webhook ignores `checkout.session.async_payment_succeeded`, so delayed payment methods get no key (08).
 - The cloud repo's catalog workflows cannot build in CI until this repo is pushed and the cloud workspace pins `svalbard-schema` by GitHub URL and tag (07).
-- `revision` and `minimum_client` are unchecked strings. Version comparison lands with 05.
+- `revision` is an unchecked string. `minimum_client` is compared as a calver version since 05.
 - M02 was verified on one Mac only. Windows and Linux detection, and CI on all four platforms, run once the repo is pushed and a second reference host is available.
-- Release builds trust no entitlement or catalog key until the production public key is built in (`crates/core/src/trust.rs`).
 - `svalbard deactivate` frees only the current device. A lost device needs its `device_id`, which the `409 device_limit` answer does not carry.
 - No command shows license status yet; `svalbard_core::license::access` decides it for later milestones.
 - Runner archives are placed as downloaded, not extracted: the catalog has no field that says which archives to extract. Needs an additive catalog field (04).
 - `LICENSES/<entry>.txt` holds the license id, link and the paths of shipped license files, not the license text, which the catalog does not carry (04).
-- `svalbard sync` takes a catalog URL; fetching the signed Pro catalog URL from the licensing API (`POST /catalog-url`) has no client yet (04, 05).
-- `bin/` gets only the running binary for its own platform until the release manifest gives builds for the others (05, 10).
+- `svalbard sync` takes a catalog URL and does not ask the licensing API for the Pro one; `svalbard update` does (04, 05).
+- `svalbard sync` puts only the running binary in `bin/`. `svalbard update` fills every kit platform from the release manifest once 10 publishes one (05, 10).
 - `Lock` and the catalog types use `deny_unknown_fields`, so a lock or catalog with an additive v1 field fails to parse in older builds, against the compatibility promise in the technical briefing (contract owner).
 - A lock `selection` cannot pin a variant, so the planner's "smaller variant" suggestion cannot be acted on yet. It needs an optional variant on `Selection`, an additive schema change (03).
 - `svalbard plan` estimates `svalbard` build sizes from the running binary until the release manifest gives real ones (05, 10), and plans against the target volume's capacity, not its free space.
+- The default catalog and release URLs (`https://catalog.svalbarddb.com/catalog-free.json`, `https://releases.svalbarddb.com/release.json`) are provisional until 07 and 10 deploy the buckets; 10 confirms or changes them in `crates/core/src/catalog.rs` and `crates/core/src/update/release.rs` (05).
+- Self-update on Windows (renaming the running `svalbard.exe`) is untested (05).
+- When the host binary sits outside the kit, self-update downloads the same build twice, once for the kit and once for the host (05).
+- A failed update or sync on a signed Pro catalog URL prints the URL with its signed query string (05).

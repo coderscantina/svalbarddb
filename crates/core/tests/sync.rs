@@ -158,7 +158,7 @@ async fn a_missing_file_fails_alone_and_leaves_a_valid_kit() {
 }
 
 #[tokio::test]
-async fn a_new_plan_keeps_what_the_kit_already_holds() {
+async fn a_new_plan_keeps_dropped_files_as_kept() {
     let setup = Setup::new("replan").await;
     sync::apply_plan(&setup.kit, setup.plan(&[SMALL, MODEL])).unwrap();
     setup.sync(&Options::default()).await;
@@ -180,7 +180,7 @@ async fn a_new_plan_keeps_what_the_kit_already_holds() {
         [
             (MODEL, FileStatus::Present),
             (RUNNER, FileStatus::Pending),
-            (SMALL, FileStatus::Present),
+            (SMALL, FileStatus::Kept),
         ]
     );
 }
