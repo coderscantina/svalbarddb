@@ -4,7 +4,7 @@
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
-use svalbard_schema::{Catalog, Entitlement, Entry, HostProfile, Lock};
+use svalbard_schema::{Catalog, Entitlement, Entry, HostProfile, Lock, ReleaseManifest};
 
 fn assert_round_trip<T: Serialize + DeserializeOwned>(json: &str) {
     let original: Value = serde_json::from_str(json).expect("example is JSON");
@@ -31,6 +31,11 @@ fn lock_example_round_trips() {
 #[test]
 fn entitlement_example_round_trips() {
     assert_round_trip::<Entitlement>(include_str!("data/entitlement.json"));
+}
+
+#[test]
+fn release_manifest_example_round_trips() {
+    assert_round_trip::<ReleaseManifest>(include_str!("data/release.json"));
 }
 
 #[test]
