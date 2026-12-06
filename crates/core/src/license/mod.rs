@@ -15,7 +15,7 @@ use base64::engine::general_purpose::STANDARD as BASE64;
 use serde::{Deserialize, Serialize};
 use svalbard_schema::{Catalog, Entitlement, KeyRing, LicenseKey, Timestamp, TokenFile};
 
-pub use api::{Api, DEFAULT_API_URL};
+pub use api::{Api, CatalogUrl, DEFAULT_API_URL};
 
 const LICENSE_FILE: &str = "license.json";
 const TOKEN_FILE: &str = "entitlement.json";
@@ -189,6 +189,38 @@ pub fn access(
         (None, Some(error)) => Err(error),
         (None, None) => Ok(Access::Free),
     }
+}
+
+/// The token that unlocks the Pro catalog download: the config dir's, else the kit's, the
+/// first that verifies at `now`. A machine that never activated uses the token copied onto
+/// the kit. `None` when neither exists; an error when tokens exist but none verifies.
+pub fn pro_token(
+    config_dir: &Path,
+    kit: Option<&Path>,
+    ring: &KeyRing,
+    now: Timestamp,
+) -> Result<Option<(TokenFile, Entitlement)>, Error> {
+    let mut paths = vec![config_dir.join(TOKEN_FILE)];
+    paths.extend(kit.map(kit_token_path));
+    let mut first_error = None;
+    for path in paths {
+        let verified = read_json::<TokenFile>(&path).and_then(|token| {
+            token
+                .map(|token| {
+                    let entitlement = svalbard_schema::verify_entitlement(&token, ring, now)?;
+                    Ok((token, entitlement))
+                })
+                .transpose()
+        });
+        match verified {
+            Ok(Some(found)) => return Ok(Some(found)),
+            Ok(None) => {}
+            Err(error) => {
+                first_error.get_or_insert(error);
+            }
+        }
+    }
+    first_error.map_or(Ok(None), Err)
 }
 
 /// Reads and verifies a token file. `None` when it does not exist.

@@ -11,7 +11,7 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use svalbard_schema::{Catalog, FileStatus, KitFile, Lock, Platform, Timestamp};
+use svalbard_schema::{Catalog, FileStatus, KitFile, Lock, LockedFile, Platform, Timestamp};
 use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
 
@@ -165,7 +165,8 @@ pub struct Report {
 
 /// Writes `plan` as the kit's lock. On a kit that already has one, the kit id and creation
 /// time stay, planned files that are already present stay present, and present or kept
-/// files the plan drops stay in the lock: sync never forgets a file it put on the kit.
+/// files the plan drops stay in the lock as `kept`: sync never forgets a file it put on the
+/// kit, and only `svalbard prune` deletes it.
 pub fn apply_plan(kit: &Path, mut plan: Lock) -> Result<Lock, SyncError> {
     let now = Timestamp::now();
     plan.updated_at = now;
@@ -191,7 +192,10 @@ pub fn apply_plan(kit: &Path, mut plan: Lock) -> Result<Lock, SyncError> {
                     plan.files[index].status = FileStatus::Present;
                 }
                 Some(_) => {}
-                None => keep.push(old_file),
+                None => keep.push(LockedFile {
+                    status: FileStatus::Kept,
+                    ..old_file
+                }),
             }
         }
         plan.files.extend(keep);

@@ -5,7 +5,7 @@ use std::time::Duration;
 use reqwest::StatusCode;
 use reqwest::blocking::{Client, Response};
 use serde::{Deserialize, Serialize};
-use svalbard_schema::{LicenseKey, TokenFile};
+use svalbard_schema::{LicenseKey, Timestamp, TokenFile};
 
 use super::Error;
 
@@ -29,6 +29,20 @@ struct ActivateBody<'a> {
 struct DeactivateBody<'a> {
     key: String,
     device_id: &'a str,
+}
+
+#[derive(Serialize)]
+struct CatalogUrlBody<'a> {
+    token: &'a TokenFile,
+}
+
+/// Where to download the Pro catalog until `expires_at`: short-lived signed URLs for the
+/// catalog and its signature.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct CatalogUrl {
+    pub url: String,
+    pub sig_url: String,
+    pub expires_at: Timestamp,
 }
 
 /// `{ "error", "message" }`, plus `active_devices` on `409 device_limit`.
@@ -83,6 +97,16 @@ impl Api {
             return Err(api_error(response));
         }
         Ok(())
+    }
+
+    /// `POST /catalog-url`: signed URLs for the Pro catalog, for a valid, unrevoked token.
+    /// A revoked license answers `403 license_revoked`.
+    pub fn catalog_url(&self, token: &TokenFile) -> Result<CatalogUrl, Error> {
+        let response = self.post("catalog-url", &CatalogUrlBody { token })?;
+        if response.status() != StatusCode::OK {
+            return Err(api_error(response));
+        }
+        Ok(response.json()?)
     }
 
     fn post(&self, path: &str, body: &impl Serialize) -> Result<Response, Error> {
