@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="672" height="432" viewBox="0 0 672 432">
+<style>text{font-family:Menlo,'DejaVu Sans Mono',monospace;font-size:14px;white-space:pre}</style>
+<rect width="100%" height="100%" fill="#1e1e1e"/>
+<text xml:space="preserve" x="0" y="14" textLength="84" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold"> svalbard </text>
+<text xml:space="preserve" x="100.80000000000001" y="14" textLength="210" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6"> Profiles  ›  Storage  › </text>
+<rect x="310.8" y="0" width="58.800000000000004" height="18" fill="#cccccc"/>
+<text xml:space="preserve" x="310.8" y="14" textLength="58.800000000000004" lengthAdjust="spacingAndGlyphs" fill="#1e1e1e" font-weight="bold"> Slots </text>
+<text xml:space="preserve" x="369.6" y="14" textLength="168" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6"> ›  Review  ›  Sync </text>
+<text xml:space="preserve" x="0" y="50" textLength="672" lengthAdjust="spacingAndGlyphs" fill="#cccccc"> What goes on the kit? Space picks an entry; every profile gets the variant     </text>
+<text xml:space="preserve" x="0" y="68" textLength="672" lengthAdjust="spacingAndGlyphs" fill="#cccccc"> that fits it.                                                                  </text>
+<text xml:space="preserve" x="8.4" y="86" textLength="655.2" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6">    entry                           studio   rtx-16-32 adds                   </text>
+<text xml:space="preserve" x="8.4" y="104" textLength="655.2" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">    chat                                                                      </text>
+<text xml:space="preserve" x="0" y="122" textLength="554.4" lengthAdjust="spacingAndGlyphs" fill="#cccccc"> [ ] Qwen 3.8 27B                    q4-k-m   q3-k-m      +9.0 KB </text>
+<text xml:space="preserve" x="554.4" y="122" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6">fits</text>
+<text xml:space="preserve" x="8.4" y="140" textLength="25.200000000000003" lengthAdjust="spacingAndGlyphs" fill="#11a8cd">[x]</text>
+<text xml:space="preserve" x="33.6" y="140" textLength="520.8000000000001" lengthAdjust="spacingAndGlyphs" fill="#cccccc"> Qwen 3.8 4B                     q8-0     q8-0        +5.3 KB </text>
+<text xml:space="preserve" x="554.4" y="140" textLength="84" lengthAdjust="spacingAndGlyphs" fill="#0dbc79">on the kit</text>
+<text xml:space="preserve" x="8.4" y="158" textLength="655.2" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">    stt                                                                       </text>
+<text xml:space="preserve" x="8.4" y="176" textLength="25.200000000000003" lengthAdjust="spacingAndGlyphs" fill="#11a8cd">[x]</text>
+<text xml:space="preserve" x="33.6" y="176" textLength="520.8000000000001" lengthAdjust="spacingAndGlyphs" fill="#cccccc"> Whisper small                   small    small       +3.8 KB </text>
+<text xml:space="preserve" x="554.4" y="176" textLength="84" lengthAdjust="spacingAndGlyphs" fill="#0dbc79">on the kit</text>
+<text xml:space="preserve" x="8.4" y="194" textLength="655.2" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">    tts                                                                       </text>
+<text xml:space="preserve" x="8.4" y="212" textLength="25.200000000000003" lengthAdjust="spacingAndGlyphs" fill="#11a8cd">[x]</text>
+<text xml:space="preserve" x="33.6" y="212" textLength="520.8000000000001" lengthAdjust="spacingAndGlyphs" fill="#cccccc"> Kokoro 82M                      f32      f32         +4.0 KB </text>
+<text xml:space="preserve" x="554.4" y="212" textLength="84" lengthAdjust="spacingAndGlyphs" fill="#0dbc79">on the kit</text>
+<text xml:space="preserve" x="8.4" y="230" textLength="655.2" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">    library                                                                   </text>
+<rect x="8.4" y="234" width="25.200000000000003" height="18" fill="#11a8cd"/>
+<text xml:space="preserve" x="8.4" y="248" textLength="25.200000000000003" lengthAdjust="spacingAndGlyphs" fill="#1e1e1e">[x]</text>
+<rect x="33.6" y="234" width="520.8000000000001" height="18" fill="#cccccc"/>
+<text xml:space="preserve" x="33.6" y="248" textLength="520.8000000000001" lengthAdjust="spacingAndGlyphs" fill="#1e1e1e"> Wikipedia (English)             nopic    nopic      266.6 KB </text>
+<rect x="554.4" y="234" width="100.80000000000001" height="18" fill="#cd3131"/>
+<text xml:space="preserve" x="554.4" y="248" textLength="100.80000000000001" lengthAdjust="spacingAndGlyphs" fill="#1e1e1e">does not fit</text>
+<rect x="655.2" y="234" width="8.4" height="18" fill="#cccccc"/>
+<text xml:space="preserve" x="8.4" y="284" textLength="302.40000000000003" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold" fill-opacity="0.6"> Wikipedia (English) (wikipedia-en) </text>
+<text xml:space="preserve" x="310.8" y="284" textLength="352.8" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6">──────────────────────────────────────────</text>
+<text xml:space="preserve" x="8.4" y="302" textLength="336" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6">All English Wikipedia articles, offline.</text>
+<text xml:space="preserve" x="0" y="320" textLength="672" lengthAdjust="spacingAndGlyphs" fill="#cccccc"> Gets studio nopic (kiwix), rtx-16-32 nopic (kiwix)                             </text>
+<text xml:space="preserve" x="8.4" y="338" textLength="546" lengthAdjust="spacingAndGlyphs" fill="#cd3131">library wikipedia-en needs 266.6 KB, 175.0 KB left: 91.7 KB short</text>
+<text xml:space="preserve" x="8.4" y="356" textLength="596.4" lengthAdjust="spacingAndGlyphs" fill="#cd3131">a smaller variant fits: mini on studio, mini on rtx-16-32, needs 8.6 KB</text>
+<text xml:space="preserve" x="0" y="392" textLength="235.20000000000002" lengthAdjust="spacingAndGlyphs" fill="#cccccc"> Uses 413.0 KB of 588.0 KB  </text>
+<text xml:space="preserve" x="235.20000000000002" y="392" textLength="294" lengthAdjust="spacingAndGlyphs" fill="#11a8cd">───────────────────────────────────</text>
+<text xml:space="preserve" x="529.2" y="392" textLength="134.4" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6">────────────────</text>
+<text xml:space="preserve" x="8.4" y="410" textLength="655.2" lengthAdjust="spacingAndGlyphs" fill="#e5e510">A 691.7 KB drive holds all of it.                                             </text>
+<text xml:space="preserve" x="8.4" y="428" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">↑↓</text>
+<text xml:space="preserve" x="25.200000000000003" y="428" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6"> move   </text>
+<text xml:space="preserve" x="92.4" y="428" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">space</text>
+<text xml:space="preserve" x="134.4" y="428" textLength="84" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6"> toggle   </text>
+<text xml:space="preserve" x="218.4" y="428" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">enter</text>
+<text xml:space="preserve" x="260.40000000000003" y="428" textLength="84" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6"> review   </text>
+<text xml:space="preserve" x="344.40000000000003" y="428" textLength="25.200000000000003" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">esc</text>
+<text xml:space="preserve" x="369.6" y="428" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6"> back   </text>
+<text xml:space="preserve" x="436.8" y="428" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">L</text>
+<text xml:space="preserve" x="445.20000000000005" y="428" textLength="92.4" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6"> license   </text>
+<text xml:space="preserve" x="537.6" y="428" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">?</text>
+<text xml:space="preserve" x="546" y="428" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6"> help   </text>
+<text xml:space="preserve" x="613.2" y="428" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#cccccc" font-weight="bold">q</text>
+<text xml:space="preserve" x="621.6" y="428" textLength="50.400000000000006" lengthAdjust="spacingAndGlyphs" fill="#cccccc" fill-opacity="0.6"> quit </text>
+</svg>

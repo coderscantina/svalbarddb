@@ -10,7 +10,7 @@ Requires 01. Domain registration ([0012](../decisions/0012-domain.md)) before pr
 
 ## Work
 
-1. Create `coderscantina/svalbarddb-cloud` with a Cargo workspace depending on `svalbard-schema` by git tag, and a CDK app with staging and production stages in eu-central-1, account per barkeep.
+1. Create `coderscantina/svalbarddb-cloud` with a Cargo workspace depending on `svalbard-schema` by git tag, and a CDK app with staging and production stages in eu-west-1, account per barkeep.
 2. `catalog-build check`: validate TOML against the schema, HEAD every URL, and hash new or changed files (cached by URL and size).
 3. `catalog-build compile`: produce canonical JSON for free and Pro, including profiles and revoked license hashes read from DynamoDB.
 4. Sign in CI with the key from AWS, publish to S3, invalidate CloudFront. The Pro catalog is private and only reachable through signed URLs.
