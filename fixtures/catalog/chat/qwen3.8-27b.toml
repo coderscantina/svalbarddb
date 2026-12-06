@@ -1,0 +1,84 @@
+id = "qwen3.8-27b"
+slot = "chat"
+name = "Qwen 3.8 27B"
+summary = "Default chat and coding model with vision."
+tier = "free"
+license = "Apache-2.0"
+license_url = "https://huggingface.co/Qwen/Qwen3.8-27B/blob/main/LICENSE"
+redistributable = true
+upstream = "https://huggingface.co/Qwen/Qwen3.8-27B"
+status = "active"
+
+[[variants]]
+id = "q4-k-m"
+label = "Q4_K_M + vision"
+min_ram_gb = 32
+min_vram_gb = 20
+min_unified_gb = 24
+runners = ["llama-cpp"]
+tested_profiles = ["m-series-24"]
+
+[[variants.files]]
+path = "qwen3.8-27b-q4_k_m.gguf"
+url = "http://127.0.0.1:8765/files/chat/qwen3.8-27b/q4-k-m/qwen3.8-27b-q4_k_m.gguf"
+size = 3800
+sha256 = "b28613d47c1e3f5b101c29d2959c82f0fc3db686efcc238efd88cef9755416f0"
+
+[[variants.files]]
+path = "mmproj-qwen3.8-27b-f16.gguf"
+url = "http://127.0.0.1:8765/files/chat/qwen3.8-27b/q4-k-m/mmproj-qwen3.8-27b-f16.gguf"
+size = 1400
+sha256 = "06369a1edac7b3ccc03499cb06871d0d150b3dff357ebc445f3334bc28eda412"
+
+[[variants.files]]
+path = "LICENSE"
+url = "http://127.0.0.1:8765/files/chat/qwen3.8-27b/q4-k-m/LICENSE"
+size = 420
+sha256 = "3cf8384a4847863f9b1973f5eb361d39a944fc829df1d038923ccbb301051989"
+
+[[variants]]
+id = "mlx-4bit"
+label = "MLX 4-bit"
+min_ram_gb = 24
+min_unified_gb = 24
+runners = ["mlx-lm"]
+tested_profiles = ["m-series-24"]
+
+[[variants.files]]
+path = "model.safetensors"
+url = "http://127.0.0.1:8765/files/chat/qwen3.8-27b/mlx-4bit/model.safetensors"
+size = 3500
+sha256 = "bef67ada433acd246fe95428d964df07a318d1df67f54156cfc5b09e23fe32c0"
+
+[[variants.files]]
+path = "config.json"
+url = "http://127.0.0.1:8765/files/chat/qwen3.8-27b/mlx-4bit/config.json"
+size = 380
+sha256 = "af3355f6ec9839d8cc937af44ac140da7bf7a53932bbda8678be23a71a53e6de"
+
+[[variants.files]]
+path = "tokenizer.json"
+url = "http://127.0.0.1:8765/files/chat/qwen3.8-27b/mlx-4bit/tokenizer.json"
+size = 900
+sha256 = "9b301859862f12bd866c5d5f51b83eb47706027e09873a435beff570937ca999"
+
+[[variants]]
+id = "q3-k-m"
+label = "Q3_K_M"
+min_ram_gb = 24
+min_vram_gb = 14
+min_unified_gb = 20
+runners = ["llama-cpp"]
+tested_profiles = ["rtx-16-32"]
+
+[[variants.files]]
+path = "qwen3.8-27b-q3_k_m.gguf"
+url = "http://127.0.0.1:8765/files/chat/qwen3.8-27b/q3-k-m/qwen3.8-27b-q3_k_m.gguf"
+size = 3000
+sha256 = "d869662446d06aaa132a2ebc655b4b143bd987f0f33ccee9c468e60a941712b2"
+
+[[variants.files]]
+path = "LICENSE"
+url = "http://127.0.0.1:8765/files/chat/qwen3.8-27b/q3-k-m/LICENSE"
+size = 420
+sha256 = "72ce6d546c7f33a26d12770faf91b38f4cc834426cfc6e7fd8e90a58a144d62c"

@@ -1,0 +1,48 @@
+id = "kokoro-82m"
+slot = "tts"
+name = "Kokoro 82M"
+summary = "Small text to speech with English voices."
+tier = "free"
+license = "Apache-2.0"
+license_url = "https://huggingface.co/hexgrad/Kokoro-82M/blob/main/LICENSE"
+redistributable = true
+upstream = "https://huggingface.co/hexgrad/Kokoro-82M"
+status = "active"
+languages = ["en"]
+
+[[variants]]
+id = "f32"
+label = "FP32"
+min_ram_gb = 4
+min_unified_gb = 4
+runners = ["audio-cpp"]
+
+[[variants.files]]
+path = "kokoro-v1.0-f32.gguf"
+url = "http://127.0.0.1:8765/files/tts/kokoro-82m/f32/kokoro-v1.0-f32.gguf"
+size = 1200
+sha256 = "48166fc727ede2f749b5cc1dc0f3057c6bf6e053a3a6442d6e83de4406013fa5"
+
+[[variants.files]]
+path = "voices-en.bin"
+url = "http://127.0.0.1:8765/files/tts/kokoro-82m/f32/voices-en.bin"
+size = 500
+sha256 = "95ef092e8819729f0718d5d7e19a9c7c7bdec55957cea97da79c39be1244d2cb"
+
+[[variants]]
+id = "q8-0"
+label = "Q8_0"
+min_ram_gb = 2
+runners = ["audio-cpp"]
+
+[[variants.files]]
+path = "kokoro-v1.0-q8_0.gguf"
+url = "http://127.0.0.1:8765/files/tts/kokoro-82m/q8-0/kokoro-v1.0-q8_0.gguf"
+size = 700
+sha256 = "632bca98dfbd6881d6a6653a912dc27e30935c7fd4981971402deb57fcf546e7"
+
+[[variants.files]]
+path = "voices-en.bin"
+url = "http://127.0.0.1:8765/files/tts/kokoro-82m/q8-0/voices-en.bin"
+size = 500
+sha256 = "1ea74cd46dd42f4a2fbfce64d61a9496aa4b61bcfeb9044b8103e0b22c6a5aa3"

@@ -1,0 +1,40 @@
+id = "comfyui"
+slot = "runner"
+name = "ComfyUI portable"
+summary = "Node-based image and video generation."
+tier = "pro"
+license = "GPL-3.0-only"
+license_url = "https://github.com/comfyanonymous/ComfyUI/blob/v0.3.62/LICENSE"
+redistributable = true
+upstream = "https://github.com/comfyanonymous/ComfyUI"
+status = "active"
+
+[[variants]]
+id = "0.3.62"
+
+[[variants.platforms]]
+platform = "macos-arm64"
+
+[[variants.platforms.files]]
+path = "ComfyUI-0.3.62-portable-macos-arm64.zip"
+url = "http://127.0.0.1:8765/files/runner/comfyui/0.3.62/macos-arm64/ComfyUI-0.3.62-portable-macos-arm64.zip"
+size = 3000
+sha256 = "6151b19a507e456c0a3320ed354224b0f76f054ef7bbb00771171ee564bc0762"
+
+[[variants.platforms]]
+platform = "windows-x64"
+
+[[variants.platforms.files]]
+path = "ComfyUI-0.3.62-portable-windows-x64.7z"
+url = "http://127.0.0.1:8765/files/runner/comfyui/0.3.62/windows-x64/ComfyUI-0.3.62-portable-windows-x64.7z"
+size = 3200
+sha256 = "e565fb8cc17e04d884762a2988fd53443c54d19fe59f366ebe7ec568e8ac8424"
+
+[[variants.platforms]]
+platform = "linux-x64"
+
+[[variants.platforms.files]]
+path = "ComfyUI-0.3.62-portable-linux-x64.tar.gz"
+url = "http://127.0.0.1:8765/files/runner/comfyui/0.3.62/linux-x64/ComfyUI-0.3.62-portable-linux-x64.tar.gz"
+size = 3400
+sha256 = "1fdf35a843b00bf6e2655d4020cdb6d6cab3a76c5bd4c9e9370f6b44a1ac7e6c"

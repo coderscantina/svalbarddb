@@ -1,0 +1,23 @@
+id = "mlx-lm"
+slot = "runner"
+name = "MLX LM"
+summary = "Runs MLX chat models on Apple silicon."
+tier = "free"
+license = "MIT"
+license_url = "https://github.com/ml-explore/mlx-lm/blob/v0.28.2/LICENSE"
+redistributable = true
+upstream = "https://github.com/ml-explore/mlx-lm"
+status = "active"
+
+[[variants]]
+id = "0.28.2"
+label = "MLX LM 0.28.2 with bundled Python"
+
+[[variants.platforms]]
+platform = "macos-arm64"
+
+[[variants.platforms.files]]
+path = "mlx-lm-0.28.2-macos-arm64.tar.gz"
+url = "http://127.0.0.1:8765/files/runner/mlx-lm/0.28.2/macos-arm64/mlx-lm-0.28.2-macos-arm64.tar.gz"
+size = 2400
+sha256 = "9b2bf5420925b896122928e036e8a24a2051e8aea2f7b7115d2f63bf49617a72"

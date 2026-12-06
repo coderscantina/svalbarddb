@@ -1,0 +1,35 @@
+id = "wikipedia-de"
+slot = "library"
+name = "Wikipedia (Deutsch)"
+summary = "All German Wikipedia articles, offline."
+tier = "pro"
+license = "CC-BY-SA-4.0"
+license_url = "https://creativecommons.org/licenses/by-sa/4.0/"
+redistributable = true
+upstream = "https://library.kiwix.org/#lang=deu&q=wikipedia"
+status = "active"
+languages = ["de"]
+
+[[variants]]
+id = "nopic"
+label = "Ohne Bilder, 2026-11"
+min_ram_gb = 2
+runners = ["kiwix"]
+
+[[variants.files]]
+path = "wikipedia_de_all_nopic_2026-11.zim"
+url = "http://127.0.0.1:8765/files/library/wikipedia-de/nopic/wikipedia_de_all_nopic_2026-11.zim"
+size = 3800
+sha256 = "27c3029756f9219efde74557152d5816292321e348fc510122e75ddd253b2585"
+
+[[variants]]
+id = "mini"
+label = "Mini, nur Einleitungen, 2026-11"
+min_ram_gb = 1
+runners = ["kiwix"]
+
+[[variants.files]]
+path = "wikipedia_de_all_mini_2026-11.zim"
+url = "http://127.0.0.1:8765/files/library/wikipedia-de/mini/wikipedia_de_all_mini_2026-11.zim"
+size = 2000
+sha256 = "07c7ed810a86fb5dcb41f2c9bde1399ceaaf10edbfbe8bd3b0ced0629d1b99be"

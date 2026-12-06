@@ -1,0 +1,50 @@
+id = "chroma1-hd"
+slot = "image"
+name = "Chroma 1 HD"
+summary = "Uncensored image model. The upstream repo is gone."
+tier = "pro"
+license = "Apache-2.0"
+license_url = "https://huggingface.co/lodestones/Chroma1-HD/blob/main/LICENSE"
+redistributable = true
+upstream = "https://huggingface.co/lodestones/Chroma1-HD"
+status = "vanished"
+
+[[variants]]
+id = "bf16"
+label = "BF16"
+min_ram_gb = 32
+min_vram_gb = 20
+min_unified_gb = 32
+runners = ["comfyui"]
+
+[[variants.files]]
+path = "chroma1_hd_bf16.safetensors"
+url = "http://127.0.0.1:8765/files/image/chroma1-hd/bf16/chroma1_hd_bf16.safetensors"
+size = 3100
+sha256 = "6953b35f74bc79798ed21da0719efd62037c33531b7d14fefc1a9c6fb4e111e3"
+
+[[variants.files]]
+path = "workflow.json"
+url = "http://127.0.0.1:8765/files/image/chroma1-hd/bf16/workflow.json"
+size = 450
+sha256 = "fc26be6e455fac651afba19cc41b3c13b5b288ef698e1f6bc144b6502e64909c"
+
+[[variants]]
+id = "fp8"
+label = "FP8"
+min_ram_gb = 24
+min_vram_gb = 12
+min_unified_gb = 24
+runners = ["comfyui"]
+
+[[variants.files]]
+path = "chroma1_hd_fp8.safetensors"
+url = "http://127.0.0.1:8765/files/image/chroma1-hd/fp8/chroma1_hd_fp8.safetensors"
+size = 2100
+sha256 = "9deb5153b244d2520675023e0c565a8d7df64a71315afd57a1aaa1f28e7d0d95"
+
+[[variants.files]]
+path = "workflow.json"
+url = "http://127.0.0.1:8765/files/image/chroma1-hd/fp8/workflow.json"
+size = 450
+sha256 = "1196347ae90ae68489630d2f65d1f312739c4ad2c08cb7145d4b1ec994c07654"

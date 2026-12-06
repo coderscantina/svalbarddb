@@ -1,0 +1,3 @@
+# Tests compare these byte for byte with a fresh build.
+catalog/** -text
+files/** binary

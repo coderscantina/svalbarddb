@@ -1,0 +1,74 @@
+id = "ghidra"
+slot = "tool"
+name = "Ghidra"
+summary = "Reverse engineering suite with a bundled JDK."
+tier = "pro"
+license = "Apache-2.0"
+license_url = "https://github.com/NationalSecurityAgency/ghidra/blob/Ghidra_11.4_build/LICENSE"
+redistributable = true
+upstream = "https://github.com/NationalSecurityAgency/ghidra"
+status = "active"
+
+[[variants]]
+id = "11.4"
+label = "Ghidra 11.4 with Temurin 21"
+
+[[variants.platforms]]
+platform = "macos-arm64"
+
+[[variants.platforms.files]]
+path = "ghidra_11.4_PUBLIC.zip"
+url = "http://127.0.0.1:8765/files/tool/ghidra/11.4/macos-arm64/ghidra_11.4_PUBLIC.zip"
+size = 2600
+sha256 = "d38b69be51ad82a5cb6fcbc90b252dab5d2e94818d780216c81f2353a0c55b55"
+
+[[variants.platforms.files]]
+path = "temurin-21-jdk-macos-arm64.zip"
+url = "http://127.0.0.1:8765/files/tool/ghidra/11.4/macos-arm64/temurin-21-jdk-macos-arm64.zip"
+size = 1300
+sha256 = "8828d88c35cb60839face482620fd1fbe94b7f75abccf203e5598b9705e7e6a2"
+
+[[variants.platforms]]
+platform = "windows-x64"
+
+[[variants.platforms.files]]
+path = "ghidra_11.4_PUBLIC.zip"
+url = "http://127.0.0.1:8765/files/tool/ghidra/11.4/windows-x64/ghidra_11.4_PUBLIC.zip"
+size = 2600
+sha256 = "510b611ae8f5b0f6f34948750f2fffb00063a3fed75e9ad512c96ef7b692cde8"
+
+[[variants.platforms.files]]
+path = "temurin-21-jdk-windows-x64.zip"
+url = "http://127.0.0.1:8765/files/tool/ghidra/11.4/windows-x64/temurin-21-jdk-windows-x64.zip"
+size = 1390
+sha256 = "26ac56b9ddb064a2ae5adb3916739602e54636f224c0b873eb9789c52af5a3a4"
+
+[[variants.platforms]]
+platform = "linux-x64"
+
+[[variants.platforms.files]]
+path = "ghidra_11.4_PUBLIC.zip"
+url = "http://127.0.0.1:8765/files/tool/ghidra/11.4/linux-x64/ghidra_11.4_PUBLIC.zip"
+size = 2600
+sha256 = "877efa0f8ee2c7e04ffb043c82508e4de5f2453bfe6252b46a4be7fc9d6c2aa3"
+
+[[variants.platforms.files]]
+path = "temurin-21-jdk-linux-x64.tar.gz"
+url = "http://127.0.0.1:8765/files/tool/ghidra/11.4/linux-x64/temurin-21-jdk-linux-x64.tar.gz"
+size = 1480
+sha256 = "a0f955fbbc400e4d09c1db3e98f9209f2845e0d13078ce4bb8f840ea85ef6d11"
+
+[[variants.platforms]]
+platform = "linux-arm64"
+
+[[variants.platforms.files]]
+path = "ghidra_11.4_PUBLIC.zip"
+url = "http://127.0.0.1:8765/files/tool/ghidra/11.4/linux-arm64/ghidra_11.4_PUBLIC.zip"
+size = 2600
+sha256 = "66fd65e6b7b285d32e57afaf5ca90fde109f3bb28fd18034c520be4ef5a7e763"
+
+[[variants.platforms.files]]
+path = "temurin-21-jdk-linux-arm64.tar.gz"
+url = "http://127.0.0.1:8765/files/tool/ghidra/11.4/linux-arm64/temurin-21-jdk-linux-arm64.tar.gz"
+size = 1570
+sha256 = "64c9f3c1a758791c77d7128134d179d119b9a157ec7572db93f72203a7ceaf42"

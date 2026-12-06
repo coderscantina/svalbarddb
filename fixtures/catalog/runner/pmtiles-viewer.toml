@@ -1,0 +1,49 @@
+id = "pmtiles-viewer"
+slot = "runner"
+name = "PMTiles viewer"
+summary = "Desktop viewer for offline PMTiles map files."
+tier = "pro"
+license = "BSD-3-Clause"
+license_url = "https://github.com/protomaps/PMTiles/blob/v4.3.0/LICENSE"
+redistributable = true
+upstream = "https://github.com/protomaps/PMTiles"
+status = "active"
+
+[[variants]]
+id = "4.3.0"
+
+[[variants.platforms]]
+platform = "macos-arm64"
+
+[[variants.platforms.files]]
+path = "pmtiles-viewer-4.3.0-macos-arm64.zip"
+url = "http://127.0.0.1:8765/files/runner/pmtiles-viewer/4.3.0/macos-arm64/pmtiles-viewer-4.3.0-macos-arm64.zip"
+size = 900
+sha256 = "8fdf599a58670d525eb616607714f3ffe730760b488474a98c2603c18c7b55e6"
+
+[[variants.platforms]]
+platform = "windows-x64"
+
+[[variants.platforms.files]]
+path = "pmtiles-viewer-4.3.0-windows-x64.zip"
+url = "http://127.0.0.1:8765/files/runner/pmtiles-viewer/4.3.0/windows-x64/pmtiles-viewer-4.3.0-windows-x64.zip"
+size = 940
+sha256 = "7fec1693ed2849a52f7c8e98753acc1f70b5552b25e52597e6f68b2fdb553de8"
+
+[[variants.platforms]]
+platform = "linux-x64"
+
+[[variants.platforms.files]]
+path = "pmtiles-viewer-4.3.0-linux-x64.tar.gz"
+url = "http://127.0.0.1:8765/files/runner/pmtiles-viewer/4.3.0/linux-x64/pmtiles-viewer-4.3.0-linux-x64.tar.gz"
+size = 980
+sha256 = "a0ac2533652a3cf9f9bc53c2c9e15edba205c5de8f08b2d32f471d97634285fe"
+
+[[variants.platforms]]
+platform = "linux-arm64"
+
+[[variants.platforms.files]]
+path = "pmtiles-viewer-4.3.0-linux-arm64.tar.gz"
+url = "http://127.0.0.1:8765/files/runner/pmtiles-viewer/4.3.0/linux-arm64/pmtiles-viewer-4.3.0-linux-arm64.tar.gz"
+size = 1020
+sha256 = "c547e2ca8bac38ce1472b91f679a3c9339c98e96ea7be39732a7a44ad45770f4"

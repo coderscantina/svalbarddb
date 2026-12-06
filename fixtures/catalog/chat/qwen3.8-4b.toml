@@ -1,0 +1,39 @@
+id = "qwen3.8-4b"
+slot = "chat"
+name = "Qwen 3.8 4B"
+summary = "Small chat model for easy work and small machines."
+tier = "free"
+license = "Apache-2.0"
+license_url = "https://huggingface.co/Qwen/Qwen3.8-4B/blob/main/LICENSE"
+redistributable = true
+upstream = "https://huggingface.co/Qwen/Qwen3.8-4B"
+status = "active"
+
+[[variants]]
+id = "q8-0"
+label = "Q8_0"
+min_ram_gb = 8
+min_vram_gb = 6
+min_unified_gb = 8
+runners = ["llama-cpp"]
+
+[[variants.files]]
+path = "qwen3.8-4b-q8_0.gguf"
+url = "http://127.0.0.1:8765/files/chat/qwen3.8-4b/q8-0/qwen3.8-4b-q8_0.gguf"
+size = 1600
+sha256 = "141e95b02f97f451b40a5b27dd689ace89bd6fce3c86ef88efe837ff7f286e69"
+
+[[variants]]
+id = "q4-k-m"
+label = "Q4_K_M"
+min_ram_gb = 6
+min_vram_gb = 4
+min_unified_gb = 6
+runners = ["llama-cpp", "mlx-lm"]
+tested_profiles = ["m-series-24", "rtx-16-32"]
+
+[[variants.files]]
+path = "qwen3.8-4b-q4_k_m.gguf"
+url = "http://127.0.0.1:8765/files/chat/qwen3.8-4b/q4-k-m/qwen3.8-4b-q4_k_m.gguf"
+size = 1100
+sha256 = "1af4e805e77f3285f789279b34bef2f7b85af69c2bcd50a067a5d5e404449460"

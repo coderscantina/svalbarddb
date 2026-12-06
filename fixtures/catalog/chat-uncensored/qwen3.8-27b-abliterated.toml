@@ -1,0 +1,38 @@
+id = "qwen3.8-27b-abliterated"
+slot = "chat-uncensored"
+name = "Qwen 3.8 27B abliterated"
+summary = "Uncensored copy of the main chat model. Opt-in."
+tier = "pro"
+license = "Apache-2.0"
+license_url = "https://huggingface.co/huihui-ai/Qwen3.8-27B-abliterated/blob/main/LICENSE"
+redistributable = false
+upstream = "https://huggingface.co/huihui-ai/Qwen3.8-27B-abliterated"
+status = "active"
+
+[[variants]]
+id = "q4-k-m"
+label = "Q4_K_M"
+min_ram_gb = 32
+min_vram_gb = 20
+min_unified_gb = 24
+runners = ["llama-cpp"]
+
+[[variants.files]]
+path = "qwen3.8-27b-abliterated-q4_k_m.gguf"
+url = "http://127.0.0.1:8765/files/chat-uncensored/qwen3.8-27b-abliterated/q4-k-m/qwen3.8-27b-abliterated-q4_k_m.gguf"
+size = 3600
+sha256 = "82087f90b35ebeef270442bae8864815dca2df0d0b371e1f94866b98edf052a9"
+
+[[variants]]
+id = "q3-k-m"
+label = "Q3_K_M"
+min_ram_gb = 24
+min_vram_gb = 14
+min_unified_gb = 20
+runners = ["llama-cpp"]
+
+[[variants.files]]
+path = "qwen3.8-27b-abliterated-q3_k_m.gguf"
+url = "http://127.0.0.1:8765/files/chat-uncensored/qwen3.8-27b-abliterated/q3-k-m/qwen3.8-27b-abliterated-q3_k_m.gguf"
+size = 2900
+sha256 = "af77bd0642895bff65cec2be67f0fa9c3f65ce7e1f1c2945208458a0649d65c9"

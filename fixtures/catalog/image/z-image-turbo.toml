@@ -1,0 +1,76 @@
+id = "z-image-turbo"
+slot = "image"
+name = "Z Image Turbo"
+summary = "Fast image generation, Apache licensed."
+tier = "pro"
+license = "Apache-2.0"
+license_url = "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo/blob/main/LICENSE"
+redistributable = true
+upstream = "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo"
+status = "active"
+
+[[variants]]
+id = "bf16"
+label = "BF16"
+min_ram_gb = 32
+min_vram_gb = 16
+min_unified_gb = 32
+runners = ["comfyui"]
+tested_profiles = ["rtx-16-32"]
+
+[[variants.files]]
+path = "z_image_turbo_bf16.safetensors"
+url = "http://127.0.0.1:8765/files/image/z-image-turbo/bf16/z_image_turbo_bf16.safetensors"
+size = 3200
+sha256 = "56ac0414f47bfb3aaf5de00a65331dc5944826e55423b8a64816867056600f01"
+
+[[variants.files]]
+path = "qwen3_4b_text_encoder.safetensors"
+url = "http://127.0.0.1:8765/files/image/z-image-turbo/bf16/qwen3_4b_text_encoder.safetensors"
+size = 1500
+sha256 = "0dc38f457f0193d3978cb417a6880ce203a6977c00502afbeb4e2be116921944"
+
+[[variants.files]]
+path = "ae.safetensors"
+url = "http://127.0.0.1:8765/files/image/z-image-turbo/bf16/ae.safetensors"
+size = 600
+sha256 = "c2d54757488879151552810a928e8d586b6f310e873570180635e7b9984a43e5"
+
+[[variants.files]]
+path = "workflow.json"
+url = "http://127.0.0.1:8765/files/image/z-image-turbo/bf16/workflow.json"
+size = 450
+sha256 = "52d93b1b347a15b9abba7f205cb7a2fc148d2caf6da88349f2e826e7eadb5163"
+
+[[variants]]
+id = "fp8"
+label = "FP8"
+min_ram_gb = 16
+min_vram_gb = 10
+min_unified_gb = 16
+runners = ["comfyui"]
+tested_profiles = ["m-series-24"]
+
+[[variants.files]]
+path = "z_image_turbo_fp8.safetensors"
+url = "http://127.0.0.1:8765/files/image/z-image-turbo/fp8/z_image_turbo_fp8.safetensors"
+size = 2200
+sha256 = "89dce0b6a0719a019fa58f052996dcbd1bfbcf3f837a7d299ecd704364b0e690"
+
+[[variants.files]]
+path = "qwen3_4b_text_encoder_fp8.safetensors"
+url = "http://127.0.0.1:8765/files/image/z-image-turbo/fp8/qwen3_4b_text_encoder_fp8.safetensors"
+size = 1000
+sha256 = "7e8f810a20a6276e38c955eb503b61374e689e12c0cc6d283846e9c8e5924993"
+
+[[variants.files]]
+path = "ae.safetensors"
+url = "http://127.0.0.1:8765/files/image/z-image-turbo/fp8/ae.safetensors"
+size = 600
+sha256 = "a08d75a8eb5ac257a3da1b382760daffe50768d70e5d3efa6684fff8e80d88a5"
+
+[[variants.files]]
+path = "workflow.json"
+url = "http://127.0.0.1:8765/files/image/z-image-turbo/fp8/workflow.json"
+size = 450
+sha256 = "3500e6c4c785dccef4e577faac485ec726e581441bec3773d1734555d23fdc55"

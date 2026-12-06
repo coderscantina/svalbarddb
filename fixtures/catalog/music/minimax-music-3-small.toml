@@ -1,0 +1,38 @@
+id = "minimax-music-3-small"
+slot = "music"
+name = "MiniMax Music 3 small"
+summary = "Music generation from a text prompt."
+tier = "pro"
+license = "LicenseRef-MiniMax-Model"
+license_url = "https://huggingface.co/MiniMaxAI/MiniMax-Music-3-small/blob/main/LICENSE"
+redistributable = false
+upstream = "https://huggingface.co/MiniMaxAI/MiniMax-Music-3-small"
+status = "active"
+
+[[variants]]
+id = "bf16"
+label = "BF16"
+min_ram_gb = 32
+min_vram_gb = 16
+min_unified_gb = 32
+runners = ["audio-cpp"]
+
+[[variants.files]]
+path = "music-3-small-bf16.gguf"
+url = "http://127.0.0.1:8765/files/music/minimax-music-3-small/bf16/music-3-small-bf16.gguf"
+size = 3300
+sha256 = "85b8c27ec1b591f3eb8e9188196e6776ddf3389c73016bffa8255795d9a09e7a"
+
+[[variants]]
+id = "q4-k-m"
+label = "Q4_K_M"
+min_ram_gb = 16
+min_vram_gb = 8
+min_unified_gb = 16
+runners = ["audio-cpp"]
+
+[[variants.files]]
+path = "music-3-small-q4_k_m.gguf"
+url = "http://127.0.0.1:8765/files/music/minimax-music-3-small/q4-k-m/music-3-small-q4_k_m.gguf"
+size = 1900
+sha256 = "0a7149e0f12f577ba1bf088e5054b67c4a060832311489d3b4351ea560cc9977"

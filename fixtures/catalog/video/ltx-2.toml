@@ -1,0 +1,63 @@
+id = "ltx-2"
+slot = "video"
+name = "LTX 2"
+summary = "Open video model. Slow overnight batch on most machines."
+tier = "pro"
+license = "LicenseRef-LTX-2-Community"
+license_url = "https://huggingface.co/Lightricks/LTX-2/blob/main/LICENSE"
+redistributable = true
+upstream = "https://huggingface.co/Lightricks/LTX-2"
+status = "active"
+
+[[variants]]
+id = "fp8"
+label = "FP8 distilled"
+min_ram_gb = 32
+min_vram_gb = 16
+min_unified_gb = 64
+runners = ["comfyui"]
+tested_profiles = ["rtx-16-32"]
+
+[[variants.files]]
+path = "ltx-2-19b-distilled-fp8.safetensors"
+url = "http://127.0.0.1:8765/files/video/ltx-2/fp8/ltx-2-19b-distilled-fp8.safetensors"
+size = 3900
+sha256 = "1700319b2759a5858b9f3a16adb8e0b85fd2d3145899cba25116ff9287733e73"
+
+[[variants.files]]
+path = "gemma_3_12b_text_encoder_fp8.safetensors"
+url = "http://127.0.0.1:8765/files/video/ltx-2/fp8/gemma_3_12b_text_encoder_fp8.safetensors"
+size = 1800
+sha256 = "e9bb9f227f0e98534468e46b5d35346fa1bcc218c554e01e1c78bae3bc1f4b07"
+
+[[variants.files]]
+path = "workflow.json"
+url = "http://127.0.0.1:8765/files/video/ltx-2/fp8/workflow.json"
+size = 520
+sha256 = "486e0daa249f68f38f0828f6229cce3a84e783e1ffc1bb14dd9bde369fbf1e84"
+
+[[variants]]
+id = "q4-gguf"
+label = "Q4 GGUF"
+min_ram_gb = 24
+min_vram_gb = 12
+min_unified_gb = 32
+runners = ["comfyui"]
+
+[[variants.files]]
+path = "ltx-2-19b-distilled-q4_k_m.gguf"
+url = "http://127.0.0.1:8765/files/video/ltx-2/q4-gguf/ltx-2-19b-distilled-q4_k_m.gguf"
+size = 2600
+sha256 = "feb64eeeecd7434108cba2eb608133a3da7a00bd6d0c6e8ee349f1f485ce14c7"
+
+[[variants.files]]
+path = "gemma_3_12b_text_encoder_fp8.safetensors"
+url = "http://127.0.0.1:8765/files/video/ltx-2/q4-gguf/gemma_3_12b_text_encoder_fp8.safetensors"
+size = 1800
+sha256 = "d03997012076b77bb823c69a54699bac0ae78d1b21c99d764d59c30e32411142"
+
+[[variants.files]]
+path = "workflow.json"
+url = "http://127.0.0.1:8765/files/video/ltx-2/q4-gguf/workflow.json"
+size = 520
+sha256 = "51be8b983c492b5784171c003a3faa05d898f151611b93bb5c3fa0bfc6c3bd1a"

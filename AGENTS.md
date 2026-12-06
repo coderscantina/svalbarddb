@@ -27,7 +27,18 @@ Documentation names a command only after the code adds it.
 
 ## Demo
 
-Filled in once milestone 01 lands the fixture catalog and server: command, port, data dir. The `demo` skill reads this section.
+The fixture server stands in for the catalog CDN. Data dir `fixtures/`, port 8765, details in [fixtures/README.md](fixtures/README.md).
+
+```sh
+cargo run -p svalbard-fixtures -- serve --port 8765
+curl -s http://127.0.0.1:8765/catalog-free.json | head -c 200
+curl -s -D - -o /dev/null -H 'Range: bytes=0-99' http://127.0.0.1:8765/files/library/wikipedia-en/nopic/wikipedia_en_all_nopic_2026-11.zim
+curl -s -X POST http://127.0.0.1:8765/_fault -d '{"path": "/catalog-free.json", "fault": {"kind": "server_error"}}'
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8765/catalog-free.json
+curl -s -X POST http://127.0.0.1:8765/_fault -d '{"path": "/catalog-free.json", "fault": null}'
+```
+
+The test license keys are in the fixtures README. After editing the fixture catalog sources, run `cargo run -p svalbard-fixtures -- build`.
 
 ## Gotchas
 

@@ -1,0 +1,21 @@
+[package]
+name = "svalbard-fixtures"
+description = "Fixture catalog builder and local fixture HTTP server for tests and demos"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+axum.workspace = true
+futures-util.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+svalbard-schema.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+toml.workspace = true
+
+[dev-dependencies]
+reqwest.workspace = true

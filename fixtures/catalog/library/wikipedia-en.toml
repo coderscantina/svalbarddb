@@ -1,0 +1,35 @@
+id = "wikipedia-en"
+slot = "library"
+name = "Wikipedia (English)"
+summary = "All English Wikipedia articles, offline."
+tier = "free"
+license = "CC-BY-SA-4.0"
+license_url = "https://creativecommons.org/licenses/by-sa/4.0/"
+redistributable = true
+upstream = "https://library.kiwix.org/#lang=eng&q=wikipedia"
+status = "active"
+languages = ["en"]
+
+[[variants]]
+id = "nopic"
+label = "No pictures, 2026-11"
+min_ram_gb = 2
+runners = ["kiwix"]
+
+[[variants.files]]
+path = "wikipedia_en_all_nopic_2026-11.zim"
+url = "http://127.0.0.1:8765/files/library/wikipedia-en/nopic/wikipedia_en_all_nopic_2026-11.zim"
+size = 262144
+sha256 = "3ad932d991b28b4a9e4891f34a588bca70a5107ab06aafc8b53e5f9ff54b8622"
+
+[[variants]]
+id = "mini"
+label = "Mini, intros only, 2026-11"
+min_ram_gb = 1
+runners = ["kiwix"]
+
+[[variants.files]]
+path = "wikipedia_en_all_mini_2026-11.zim"
+url = "http://127.0.0.1:8765/files/library/wikipedia-en/mini/wikipedia_en_all_mini_2026-11.zim"
+size = 4096
+sha256 = "3864a3a99a3d00c634453ce363215b7c4cb79ed6b86ed5eabaeca5fbda2af948"

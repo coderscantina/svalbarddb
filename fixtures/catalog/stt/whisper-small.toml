@@ -1,0 +1,36 @@
+id = "whisper-small"
+slot = "stt"
+name = "Whisper small"
+summary = "Multilingual speech to text."
+tier = "free"
+license = "MIT"
+license_url = "https://huggingface.co/ggerganov/whisper.cpp/blob/main/LICENSE"
+redistributable = true
+upstream = "https://huggingface.co/ggerganov/whisper.cpp"
+status = "active"
+
+[[variants]]
+id = "small"
+label = "small, multilingual"
+min_ram_gb = 4
+min_unified_gb = 4
+runners = ["whisper-cpp"]
+tested_profiles = ["m-series-24", "rtx-16-32"]
+
+[[variants.files]]
+path = "ggml-small.bin"
+url = "http://127.0.0.1:8765/files/stt/whisper-small/small/ggml-small.bin"
+size = 1300
+sha256 = "5fcf11715031abfbcbf75856b1cfad7a63fdac1ab40a6e2ca6570c1649b8f7bc"
+
+[[variants]]
+id = "base"
+label = "base, multilingual"
+min_ram_gb = 2
+runners = ["whisper-cpp"]
+
+[[variants.files]]
+path = "ggml-base.bin"
+url = "http://127.0.0.1:8765/files/stt/whisper-small/base/ggml-base.bin"
+size = 800
+sha256 = "75823657296d0720e7a34433b1f5f14e70791fd5ca730bf0d85f0fab6ee9ffc6"
