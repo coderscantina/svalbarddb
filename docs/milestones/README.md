@@ -7,7 +7,7 @@ Mark a milestone complete only after its acceptance criteria pass and an evidenc
 | ID | Milestone | Dependencies | Owner | Status |
 | --- | --- | --- | --- | --- |
 | [01](01-contracts-fixtures.md) | Contracts and fixtures | none | Contract owner | Complete, [evidence](../../evidence/m01-contracts-fixtures.md) |
-| [02](02-workspace-host-detection.md) | Workspace scaffold and host detection | 01 | Client engineer | Not started |
+| [02](02-workspace-host-detection.md) | Workspace scaffold and host detection | 01 | Client engineer | Complete except the second reference host and CI on four platforms, [evidence](../../evidence/m02-workspace-host-detection.md) |
 | [03](03-planner.md) | Planner | 01, 02 | Client engineer | Not started |
 | [04](04-sync-engine.md) | Sync engine | 01, 02 | Client engineer | Not started |
 | [05](05-update-self-update.md) | Update and self-update | 03, 04 | Client engineer | Not started |
@@ -29,3 +29,5 @@ None.
 ## Known gaps
 
 - `revision` and `minimum_client` are unchecked strings. Version comparison lands with 05.
+- M02 was verified on one Mac only. Windows and Linux detection, and CI on all four platforms, run once the repo is pushed and a second reference host is available.
+- `svalbard host --catalog` reads an unverified catalog file for templates. 04 switches it to the verified, cached catalog.

@@ -4,8 +4,9 @@ Updated 2026-12-06. Read by agents at the start of a thread; rewrite it before h
 
 ## Branches
 
-- `main`: branch of record. Milestone 01 merged (schema crate, fixture catalog, fixture server; fmt, clippy and 31 tests pass).
-- Wave 2 threads each work on their own branch from `main`: `m02-workspace-host-detection` here, `m07-catalog-pipeline` and `m08-licensing-service` in the cloud repo `~/Development/products/svalbarddb-cloud` (local only, no remote).
+- `main`: branch of record. Milestones 01 and 02 merged (schema crate, fixtures, `svalbard-core` host and storage, `svalbard-cli` with `svalbard host`, CI workflow; fmt, clippy and 46 tests pass on macOS arm64 with rustc 1.100.0). Also holds the schema change for 07 (`CatalogSource` in `svalbard-schema`).
+- `m01-contracts-fixtures`: merged, its worktree at `~/.t3/worktrees/svalbarddb/m01-contracts-fixtures-*` is clean. The M01 thread can remove both.
+- Wave 3 threads each work on their own branch from `main`: `m03-planner`, `m04-sync-engine`, `m08b-licensing-client`. 07 and 08 run in the cloud repo `~/Development/products/svalbarddb-cloud` (local only, no remote).
 
 ## Uncommitted work
 
@@ -17,11 +18,13 @@ None.
 
 ## Waiting on Mike
 
-- Register svalbarddb.com ([0012](decisions/0012-domain.md)) before milestones 07 and 08 deploy.
-- Push this repo and create the private `svalbarddb-cloud` GitHub repo, when wanted. Nothing is pushed yet.
-- AWS deploys, real signing keys and Stripe setup for 07 and 08 wait on Mike; the threads build and test everything locally first.
+- Push this repo so CI runs on all four platforms, and run `svalbard host` on a Windows or Linux machine with a discrete GPU as the second M02 reference host. Nothing is pushed yet.
+- Create the private `svalbarddb-cloud` GitHub repo, when wanted.
+- Register svalbarddb.com ([0012](decisions/0012-domain.md)) before milestones 07 and 08 deploy. SECURITY and the code of conduct point at GitHub private advisories until there is a mail address.
+- `LICENSE` names Michael Wallner as licensor, as gh0st does. Say if it should be Coders Cantina.
+- AWS deploys, real signing keys and Stripe setup for 07 and 08.
 - Open product decisions: none in the [milestone index](milestones/README.md#open-decisions).
 
 ## Next
 
-Wave 2, one T3 thread each: [02](milestones/02-workspace-host-detection.md), [07](milestones/07-catalog-pipeline.md), [08](milestones/08-licensing-service.md). After 02 merges: 03, 04 and 08b (licensing client). Merged milestones launch the next wave themselves.
+Wave 3: [03 planner](milestones/03-planner.md), [04 sync engine](milestones/04-sync-engine.md) and [08b licensing client](milestones/08-licensing-service.md), one thread each. Then 05 and 06 once 03 and 04 merge. Build with `cargo +1.100.0` (see AGENTS.md gotchas).
