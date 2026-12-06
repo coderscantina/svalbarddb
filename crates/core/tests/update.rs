@@ -1,5 +1,5 @@
-//! Update against new catalog revisions on the fixture server: what the diff reports and
-//! what the sync then downloads.
+//! Update against new catalog revisions on the fixture server: what the diff reports, what
+//! the sync then downloads, and the space kept files still take.
 
 mod common;
 
@@ -11,11 +11,11 @@ use svalbard_core::sync::{self, Options};
 use svalbard_core::update::{self, Diff, KeptReason, Source};
 use svalbard_fixtures::test_signing_key;
 use svalbard_schema::{
-    Catalog, FileStatus, Gpu, HostProfile, Lock, Platform, Selection, Slot, Status, Tier,
+    Catalog, FileStatus, Gpu, HostProfile, Lock, Platform, Selection, Slot, Status, Storage, Tier,
 };
 
-/// A kit for the m-series-24 template that selects `entries`, filled from the served catalog.
-async fn filled_kit(setup: &Setup, entries: &[(Slot, &str)]) -> Lock {
+/// A lock for the m-series-24 template that selects `entries` and holds no files yet.
+fn selecting(setup: &Setup, entries: &[(Slot, &str)]) -> Lock {
     let mut lock = setup.plan(&[]);
     lock.profiles = vec![HostProfile {
         id: "mac".into(),
@@ -34,6 +34,12 @@ async fn filled_kit(setup: &Setup, entries: &[(Slot, &str)]) -> Lock {
             entry: (*entry).into(),
         })
         .collect();
+    lock
+}
+
+/// A kit for the m-series-24 template that selects `entries`, filled from the served catalog.
+async fn filled_kit(setup: &Setup, entries: &[(Slot, &str)]) -> Lock {
+    let lock = selecting(setup, entries);
     sync::apply_plan(&setup.kit, lock.clone()).unwrap();
     let diff = update::diff(&lock, &setup.catalog, false, 0);
     update_kit(setup, &diff, &setup.catalog).await;
@@ -194,4 +200,54 @@ async fn files_the_new_plan_drops_are_kept_with_their_reason() {
         assert_eq!(file.status, FileStatus::Kept);
         assert!(setup.kit.join(&file.path).is_file());
     }
+}
+
+#[tokio::test]
+async fn kept_files_still_take_their_space_in_the_new_plan() {
+    let setup = Setup::new("update-kept-space").await;
+    let wikipedia = update::diff(
+        &selecting(&setup, &[(Slot::Library, "wikipedia-en")]),
+        &setup.catalog,
+        false,
+        0,
+    );
+    let wikipedia_bytes: u64 = wikipedia.lock.files.iter().map(|file| file.size).sum();
+    // A drive that holds Wikipedia but not the chat model next to it.
+    let mut lock = selecting(
+        &setup,
+        &[(Slot::Library, "wikipedia-en"), (Slot::Chat, "qwen3.8-4b")],
+    );
+    lock.storage = Storage {
+        capacity_bytes: wikipedia_bytes + 1000,
+        reserve_bytes: 0,
+    };
+    let mut old = update::diff(&lock, &setup.catalog, false, 0).lock;
+    assert!(old.files.iter().all(|file| file.entry != "qwen3.8-4b"));
+    for file in &mut old.files {
+        file.status = FileStatus::Present;
+    }
+    let mut catalog = setup.catalog.clone();
+    for entry in &mut catalog.entries {
+        if entry.id == "wikipedia-en" {
+            entry.status = Status::Vanished;
+        }
+    }
+
+    // With nothing on the kit, the space Wikipedia used would go to the chat model.
+    let mut empty = old.clone();
+    for file in &mut empty.files {
+        file.status = FileStatus::Pending;
+    }
+    let fresh = update::diff(&empty, &catalog, false, 0);
+    assert!(fresh.added.iter().any(|file| file.entry == "qwen3.8-4b"));
+
+    // On the kit, Wikipedia stays as kept and still fills the drive.
+    let diff = update::diff(&old, &catalog, false, 0);
+    assert!(
+        diff.kept
+            .iter()
+            .any(|kept| kept.file.entry == "wikipedia-en")
+    );
+    assert!(diff.added.is_empty(), "{:?}", diff.added);
+    assert_eq!(diff.lock.storage, lock.storage);
 }

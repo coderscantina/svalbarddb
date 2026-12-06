@@ -4,6 +4,7 @@
 //! [`fetch`] the manifest, collect the [`targets`] and [`install`] the release on them. Each
 //! target gets its own [`Outcome`]; a failed one is left as it was.
 
+use std::collections::HashMap;
 use std::io::{ErrorKind, Read};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -182,7 +183,8 @@ pub enum InstallError {
 /// Puts the release's build at each target that needs it. A target is installed when the
 /// release is newer than the running build, or when it has no build at all. Builds for this
 /// platform must answer `--version` with the release's version or are rolled back; builds for
-/// other platforms cannot run here and are not checked.
+/// other platforms cannot run here and are not checked. A build is downloaded once: a later
+/// target of the same platform copies it from a target that already holds it.
 pub async fn install(
     client: &reqwest::Client,
     release: &Release,
@@ -190,12 +192,19 @@ pub async fn install(
 ) -> Vec<TargetResult> {
     let newer = release.version > Version::running();
     let here = running_platform();
+    let mut verified: HashMap<Platform, PathBuf> = HashMap::new();
     let mut results = Vec::with_capacity(targets.len());
     for target in targets {
-        let outcome = match install_one(client, release, target, newer, here).await {
+        let source = verified.get(&target.platform).map(PathBuf::as_path);
+        let outcome = match install_one(client, release, target, newer, here, source).await {
             Ok(outcome) => outcome,
             Err(error) => Outcome::Failed(error),
         };
+        if matches!(outcome, Outcome::UpToDate | Outcome::Installed { .. }) {
+            verified
+                .entry(target.platform)
+                .or_insert_with(|| target.path.clone());
+        }
         results.push(TargetResult {
             target: target.clone(),
             outcome,
@@ -210,6 +219,7 @@ async fn install_one(
     target: &Target,
     newer: bool,
     here: Option<Platform>,
+    source: Option<&Path>,
 ) -> Result<Outcome, InstallError> {
     let path = &target.path;
     let Some(build) = release.manifest.build(target.platform) else {
@@ -235,7 +245,11 @@ async fn install_one(
     let mut tmp = path.as_os_str().to_owned();
     tmp.push(".tmp");
     let tmp = PathBuf::from(tmp);
-    if let Err(error) = download(client, build, &tmp).await {
+    let fetched = match source {
+        Some(source) => copy_verified(source, build, &tmp).await,
+        None => download(client, build, &tmp).await,
+    };
+    if let Err(error) = fetched {
         let _ = std::fs::remove_file(&tmp);
         return Err(error.into());
     }
@@ -320,18 +334,43 @@ async fn download(
             actual: have,
         });
     }
-    let actual = hex(&hasher.finalize());
-    if actual != build.sha256 {
-        return Err(FileError::Hash {
-            expected: build.sha256.clone(),
+    check_hash(build, hex(&hasher.finalize()))?;
+    make_executable(to).await
+}
+
+/// Copies a build another target already holds and checks the copy as if downloaded.
+async fn copy_verified(from: &Path, build: &ReleaseBuild, to: &Path) -> Result<(), FileError> {
+    tokio::fs::copy(from, to).await?;
+    let actual = tokio::fs::metadata(to).await?.len();
+    if actual != build.size {
+        return Err(FileError::Size {
+            expected: build.size,
             actual,
         });
     }
+    check_hash(build, sha256(to)?)?;
+    make_executable(to).await
+}
+
+fn check_hash(build: &ReleaseBuild, actual: String) -> Result<(), FileError> {
+    if actual == build.sha256 {
+        Ok(())
+    } else {
+        Err(FileError::Hash {
+            expected: build.sha256.clone(),
+            actual,
+        })
+    }
+}
+
+async fn make_executable(path: &Path) -> Result<(), FileError> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        tokio::fs::set_permissions(to, std::fs::Permissions::from_mode(0o755)).await?;
+        tokio::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).await?;
     }
+    #[cfg(not(unix))]
+    let _ = path;
     Ok(())
 }
 
