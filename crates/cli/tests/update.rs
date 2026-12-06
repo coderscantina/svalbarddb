@@ -1,5 +1,6 @@
 //! `svalbard update` and `svalbard prune` against the fixture server: an unchanged kit, a
-//! vanished entry, a catalog for a newer client, and Pro kits with the drive's token.
+//! vanished entry, a catalog for a newer client with and without a newer release, and Pro
+//! kits with the drive's token.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -302,4 +303,89 @@ fn a_revoked_pro_token_is_refused() {
     assert!(stderr.contains("revoked"), "{stderr}");
     assert_eq!(kit.server.hits("/catalog-pro.json"), hits_before);
     assert_eq!(read(&kit.kit.join("svalbard.lock.json")), lock_before);
+}
+
+/// The kit's own build runs the update. The catalog needs a newer client and a signed release
+/// has one, so that build replaces itself and hands the update over before the kit changes.
+#[cfg(unix)]
+#[test]
+fn a_catalog_for_a_newer_client_updates_svalbard_first() {
+    use sha2::{Digest, Sha256};
+    use std::os::unix::fs::PermissionsExt;
+    use svalbard_core::update::Version;
+    use svalbard_schema::{ReleaseBuild, ReleaseManifest};
+
+    let kit = Kit::new("self-update", Tier::Free, &[(Slot::Chat, "qwen3.8-4b")]);
+    succeeds(kit.update());
+    let platform =
+        svalbard_core::host::platform(std::env::consts::OS, std::env::consts::ARCH).unwrap();
+    let mut lock = kit.lock();
+    lock.client.platforms = vec![platform];
+    std::fs::write(
+        kit.kit.join("svalbard.lock.json"),
+        serde_json::to_vec(&lock).unwrap(),
+    )
+    .unwrap();
+    let old_build = kit.kit.join(svalbard_core::sync::binary_path(platform));
+    std::fs::create_dir_all(old_build.parent().unwrap()).unwrap();
+    std::fs::copy(env!("CARGO_BIN_EXE_svalbard"), &old_build).unwrap();
+
+    let running = Version::running();
+    let next = Version(running.0, running.1, running.2 + 1).to_string();
+    let new_build = format!(
+        "#!/bin/sh\nif [ \"$1\" = --version ]; then echo \"svalbard {next}\"; exit 0; fi\n\
+         echo \"new build ran: $1 skip=$SVALBARD_SKIP_SELF_UPDATE\"\nexit 7\n"
+    );
+    kit.server.publish("/release/svalbard", new_build.clone());
+    let manifest = ReleaseManifest {
+        schema: 1,
+        version: next.clone(),
+        released_at: Timestamp::now(),
+        builds: vec![ReleaseBuild {
+            platform,
+            url: format!("{}/release/svalbard", kit.server.base_url()),
+            size: new_build.len() as u64,
+            sha256: Sha256::digest(&new_build)
+                .iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect(),
+        }],
+    };
+    let key = svalbard_fixtures::test_signing_key().unwrap();
+    let (bytes, signature) = svalbard_schema::sign_release(&manifest, &key).unwrap();
+    kit.server.publish("/release.json", bytes);
+    kit.server.publish("/release.json.sig", signature);
+    let mut catalog = served(&kit.server, Tier::Free);
+    catalog.minimum_client = next.clone();
+    kit.publish(catalog, "2026.12.07.1");
+    let cache = kit.kit.join(".svalbard/catalog-free.json");
+    let (lock_before, cache_before) = (read(&kit.kit.join("svalbard.lock.json")), read(&cache));
+
+    let output = Command::new(&old_build)
+        .env("SVALBARD_CONFIG_DIR", kit.dir.join("config"))
+        .args(["update", "--kit"])
+        .arg(&kit.kit)
+        .args(["--catalog-url", &kit.server.catalog_url(Tier::Free)])
+        .args([
+            "--release-url",
+            &format!("{}/release.json", kit.server.base_url()),
+        ])
+        .output()
+        .unwrap();
+
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert_eq!(output.status.code(), Some(7), "{stdout}");
+    assert!(stdout.contains("new build ran: update skip=1"), "{stdout}");
+    assert_eq!(read(&old_build), new_build.as_bytes());
+    assert_ne!(
+        std::fs::metadata(&old_build).unwrap().permissions().mode() & 0o111,
+        0
+    );
+    let previous = svalbard_core::update::release::previous_path(&old_build);
+    assert_eq!(
+        read(&previous),
+        read(Path::new(env!("CARGO_BIN_EXE_svalbard")))
+    );
+    assert_eq!(read(&kit.kit.join("svalbard.lock.json")), lock_before);
+    assert_eq!(read(&cache), cache_before);
 }

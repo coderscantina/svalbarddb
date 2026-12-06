@@ -2,9 +2,6 @@
 //! the host from the signed release manifest, and hand over to the new build when the running
 //! one was replaced.
 
-// The update command starts calling this in the same milestone.
-#![allow(dead_code)]
-
 use std::path::Path;
 use std::process::ExitCode;
 
@@ -53,7 +50,7 @@ pub async fn run(
     let targets = release::targets(kit, &lock.client.platforms, &exe);
     if let Some((path, manager)) = &targets.managed_host {
         println!(
-            "svalbard at {} is managed by {manager:?}: {}",
+            "svalbard at {} is managed by a package manager: {}",
             path.display(),
             manager.advice()
         );
