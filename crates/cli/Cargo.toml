@@ -20,3 +20,6 @@ serde.workspace = true
 serde_json.workspace = true
 svalbard-core.workspace = true
 svalbard-schema.workspace = true
+
+[dev-dependencies]
+svalbard-fixtures.workspace = true
