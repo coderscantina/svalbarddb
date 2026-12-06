@@ -6,7 +6,7 @@ Mark a milestone complete only after its acceptance criteria pass and an evidenc
 
 | ID | Milestone | Dependencies | Owner | Status |
 | --- | --- | --- | --- | --- |
-| [01](01-contracts-fixtures.md) | Contracts and fixtures | none | Contract owner | Not started |
+| [01](01-contracts-fixtures.md) | Contracts and fixtures | none | Contract owner | Complete, [evidence](../../evidence/m01-contracts-fixtures.md) |
 | [02](02-workspace-host-detection.md) | Workspace scaffold and host detection | 01 | Client engineer | Not started |
 | [03](03-planner.md) | Planner | 01, 02 | Client engineer | Not started |
 | [04](04-sync-engine.md) | Sync engine | 01, 02 | Client engineer | Not started |
@@ -27,4 +27,5 @@ None.
 
 ## Known gaps
 
-None yet.
+- The catalog-level source format (`catalog.toml`: revision, profiles, revoked list) has no schema type or contract section yet; `CatalogSource` sits in `svalbard-fixtures`. Move it to `svalbard-schema` when 07 needs it.
+- `revision` and `minimum_client` are unchecked strings. Version comparison lands with 05.
