@@ -28,5 +28,4 @@ None.
 
 ## Known gaps
 
-- The catalog-level source format (`catalog.toml`: revision, profiles, revoked list) has no schema type or contract section yet; `CatalogSource` sits in `svalbard-fixtures`. Move it to `svalbard-schema` when 07 needs it.
 - `revision` and `minimum_client` are unchecked strings. Version comparison lands with 05.

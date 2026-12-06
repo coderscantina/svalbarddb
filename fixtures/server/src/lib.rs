@@ -8,7 +8,7 @@ use std::path::PathBuf;
 
 use svalbard_schema::{KeyRing, SigningKey, VerifyingKey};
 
-pub use compile::{CatalogSource, Outputs, build, diff, write};
+pub use compile::{Outputs, build, diff, write};
 pub use server::{Fault, FixtureServer};
 
 /// Base URL the committed catalogs point at. `serve --port 8765` serves them unchanged.

@@ -3,10 +3,11 @@ use std::fs;
 use std::path::PathBuf;
 
 use svalbard_fixtures::{
-    CatalogSource, REVOKED_TEST_KEY, VALID_TEST_KEY, build, diff, fixtures_dir, test_key_ring,
+    REVOKED_TEST_KEY, VALID_TEST_KEY, build, diff, fixtures_dir, test_key_ring,
 };
 use svalbard_schema::{
-    Catalog, Entry, LicenseKey, Slot, Status, Tier, Variants, to_canonical_json, verify_catalog,
+    Catalog, CatalogSource, Entry, LicenseKey, Slot, Status, Tier, Variants, to_canonical_json,
+    verify_catalog,
 };
 
 fn entry_sources() -> Vec<PathBuf> {

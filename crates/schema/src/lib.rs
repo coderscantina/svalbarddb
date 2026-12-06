@@ -9,8 +9,8 @@ mod license_key;
 mod signing;
 
 pub use catalog::{
-    Catalog, CatalogProfile, Entry, FileRef, HardwareVariant, Platform, PlatformBuild,
-    PlatformVariant, Slot, Status, Tier, Variants,
+    Catalog, CatalogProfile, CatalogSource, Entry, FileRef, HardwareVariant, Platform,
+    PlatformBuild, PlatformVariant, Slot, Status, Tier, Variants,
 };
 pub use entitlement::{Entitlement, Plan, TokenFile, sign_entitlement, verify_entitlement};
 pub use error::Error;
