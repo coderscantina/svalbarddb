@@ -1,7 +1,7 @@
 use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::catalog::{Platform, Slot, Tier};
+use crate::catalog::{Catalog, Entry, FileRef, Platform, Slot, Tier, Variants};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -91,4 +91,71 @@ pub enum FileStatus {
 pub struct ClientInfo {
     pub version: String,
     pub platforms: Vec<Platform>,
+}
+
+/// Directory of a variant on the kit, relative to the kit root, as the kit layout contract
+/// places it: `models/<slot>/<entry>/<variant>`, `library/<entry>/<variant>`,
+/// `runners/<platform>/<entry>/<variant>` or `tools/<platform>/<entry>/<variant>`.
+/// `platform` is the build's platform for runner and tool entries and ignored otherwise.
+pub fn variant_dir(slot: Slot, entry: &str, variant: &str, platform: Option<Platform>) -> String {
+    let platform = platform.map_or("unknown-platform", Platform::as_str);
+    match slot {
+        Slot::Runner => format!("runners/{platform}/{entry}/{variant}"),
+        Slot::Tool => format!("tools/{platform}/{entry}/{variant}"),
+        Slot::Library => format!("library/{entry}/{variant}"),
+        slot => format!("models/{}/{entry}/{variant}", slot.as_str()),
+    }
+}
+
+/// One file of the catalog with its place on a kit.
+#[derive(Debug, Clone, Copy)]
+pub struct KitFile<'a> {
+    pub entry: &'a Entry,
+    pub variant: &'a str,
+    /// The build's platform for runner and tool entries.
+    pub platform: Option<Platform>,
+    pub file: &'a FileRef,
+}
+
+impl KitFile<'_> {
+    /// Relative to the kit root, the `path` of its `files` record in the lock.
+    pub fn path(&self) -> String {
+        let dir = variant_dir(self.entry.slot, &self.entry.id, self.variant, self.platform);
+        format!("{dir}/{}", self.file.path)
+    }
+}
+
+impl Catalog {
+    /// Every file of every variant and platform build, in catalog order.
+    pub fn kit_files(&self) -> impl Iterator<Item = KitFile<'_>> {
+        self.entries.iter().flat_map(|entry| {
+            let files: Vec<KitFile<'_>> = match &entry.variants {
+                Variants::Hardware(variants) => variants
+                    .iter()
+                    .flat_map(|variant| {
+                        variant.files.iter().map(move |file| KitFile {
+                            entry,
+                            variant: &variant.id,
+                            platform: None,
+                            file,
+                        })
+                    })
+                    .collect(),
+                Variants::Platform(variants) => variants
+                    .iter()
+                    .flat_map(|variant| {
+                        variant.platforms.iter().flat_map(move |build| {
+                            build.files.iter().map(move |file| KitFile {
+                                entry,
+                                variant: &variant.id,
+                                platform: Some(build.platform),
+                                file,
+                            })
+                        })
+                    })
+                    .collect(),
+            };
+            files
+        })
+    }
 }

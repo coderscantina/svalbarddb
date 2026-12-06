@@ -10,6 +10,14 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+jiff.workspace = true
+reqwest = { workspace = true, features = ["rustls"] }
+serde_json.workspace = true
+sha2.workspace = true
 svalbard-schema.workspace = true
 sysinfo.workspace = true
 thiserror.workspace = true
+tokio = { workspace = true, features = ["sync", "io-util", "rt-multi-thread"] }
+
+[dev-dependencies]
+svalbard-fixtures.workspace = true

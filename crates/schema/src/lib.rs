@@ -15,7 +15,8 @@ pub use catalog::{
 pub use entitlement::{Entitlement, Plan, TokenFile, sign_entitlement, verify_entitlement};
 pub use error::Error;
 pub use kit::{
-    CatalogRef, ClientInfo, FileStatus, Gpu, HostProfile, Lock, LockedFile, Selection, Storage,
+    CatalogRef, ClientInfo, FileStatus, Gpu, HostProfile, KitFile, Lock, LockedFile, Selection,
+    Storage, variant_dir,
 };
 pub use license_key::LicenseKey;
 pub use signing::{
