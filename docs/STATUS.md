@@ -8,7 +8,7 @@ Updated 2026-12-07. Read by agents at the start of a thread; rewrite it before h
 - `m01-contracts-fixtures` and `m04-sync-engine`: merged, their worktrees under `~/.t3/worktrees/svalbarddb/` are clean. Their threads can remove them.
 - Wave 4: 05 and 06 are merged and their branches removed. The wizard lives in `crates/cli/src/tui/`; its kit screen shows the 05 update diff, and it does not self-update (it points to `svalbard update`).
 - Wave 5: 10 is merged and its branches removed, in both repos.
-- Cloud repo `~/Development/products/svalbarddb-cloud` (local only, no remote): 07, 08 and the cloud half of 10 (release stack, `release-publish` workflow, Stripe products script, `license-key.sh`) merged into its `main`; 09 runs there.
+- Both repos are on GitHub since 2026-12-07: this one public at `coderscantina/svalbarddb`, the cloud repo `~/Development/products/svalbarddb-cloud` private at `coderscantina/svalbarddb-cloud`. The first CI run here fails on Windows (unused import in `svalbard-cli`, clippy) and macOS (`plan_redistributable` tests). Cloud repo: 07, 08 and the cloud half of 10 (release stack, `release-publish` workflow, Stripe products script, `license-key.sh`) merged into its `main`; 09 runs there.
 
 ## Uncommitted work
 
@@ -20,15 +20,14 @@ None.
 
 ## Waiting on Mike
 
-- Push this repo so CI runs on all four platforms, and run `svalbard host` on a Windows or Linux machine with a discrete GPU as the second M02 reference host. Nothing is pushed yet.
-- Create the private `svalbarddb-cloud` GitHub repo, when wanted.
-- Register svalbarddb.com ([0012](decisions/0012-domain.md)) before milestones 07 and 08 deploy. SECURITY and the code of conduct point at GitHub private advisories until there is a mail address.
+- Run `svalbard host` on a Windows or Linux machine with a discrete GPU as the second M02 reference host.
+- svalbarddb.com is registered ([0012](decisions/0012-domain.md)); `catalog.`, `releases.` and `api.svalbarddb.com` serve the production stacks since 2026-12-07. SECURITY and the code of conduct point at GitHub private advisories until there is a mail address.
 - `LICENSE` names Michael Wallner as licensor, as gh0st does. Say if it should be Coders Cantina.
 - Production keys (key id `2026-1`) are in Secrets Manager (`coderscantina` account, eu-west-1) and in Bitwarden; their public halves are built into `crates/core/src/trust.rs` and the cloud repo, whose CDK app now deploys to eu-west-1. Delete the copies left in the macOS login Keychain when ready.
-- First real release (10): push both repos; add the Developer ID secrets (`APPLE_CERTIFICATE_P12`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGN_IDENTITY`, `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD`) and `CLOUD_DISPATCH_TOKEN` (fine-grained, Actions read and write on the cloud repo only) to this repo; run the release workflow by hand once as a test release on all four platforms; deploy the cloud release stack and set `RELEASE_PUBLISH_ROLE_ARN`; ACM certificates and DNS for `releases.` and `catalog.svalbarddb.com`; add `Formula/svalbard.rb` to `coderscantina/homebrew-tap` after the first release. See [docs/operations/release.md](operations/release.md).
+- First real release (10): add the Developer ID secrets (`APPLE_CERTIFICATE_P12`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGN_IDENTITY`, `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD`) and `CLOUD_DISPATCH_TOKEN` (fine-grained, Actions read and write on the cloud repo only) to this repo; run the release workflow by hand once as a test release on all four platforms; add `Formula/svalbard.rb` to `coderscantina/homebrew-tap` after the first release. See [docs/operations/release.md](operations/release.md).
 - Drives (10): a fulfillment Pro key for the flashing Mac, `scripts/stripe-products.sh test` then `live` in the cloud repo, and whether to enable Stripe Tax. Then flash one real drive with [the runbook](operations/drive-fulfillment.md).
 - Decision: Windows code signing. Builds are signed only through the release manifest, so SmartScreen warns on a downloaded `svalbard.exe`. Recommendation: Azure Trusted Signing (about 10 USD a month) once there are Windows buyers; drives and `svalbard update` are not affected.
-- AWS deploys, real signing keys, Stripe and SES setup for 07 and 08. The cloud repo's `docs/STATUS.md` lists the exact secrets, key files, endpoints and role variable they need.
+- Stripe and SES setup for 08, and whether to add a staging environment (needs staging keys). Production is deployed; the cloud repo's `docs/STATUS.md` lists what is left.
 - Open product decisions: none in the [milestone index](milestones/README.md#open-decisions).
 
 ## Next
