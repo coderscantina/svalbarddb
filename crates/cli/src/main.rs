@@ -2,6 +2,8 @@
 
 mod format;
 mod host;
+mod license;
+mod plan;
 mod sync;
 mod verify;
 
@@ -20,6 +22,9 @@ enum Command {
     Host(host::Args),
     Sync(sync::Args),
     Verify(verify::Args),
+    Activate(license::ActivateArgs),
+    Deactivate(license::DeactivateArgs),
+    Plan(plan::Args),
 }
 
 fn main() -> anyhow::Result<()> {
@@ -27,5 +32,8 @@ fn main() -> anyhow::Result<()> {
         Command::Host(args) => host::run(&args),
         Command::Sync(args) => sync::run(&args),
         Command::Verify(args) => verify::run(&args),
+        Command::Activate(args) => license::activate(&args),
+        Command::Deactivate(args) => license::deactivate(&args),
+        Command::Plan(args) => plan::run(&args),
     }
 }

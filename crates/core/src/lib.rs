@@ -3,6 +3,8 @@
 
 pub mod catalog;
 pub mod host;
+pub mod license;
+pub mod plan;
 pub mod storage;
 pub mod sync;
 pub mod trust;

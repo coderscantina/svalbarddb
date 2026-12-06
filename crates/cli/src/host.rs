@@ -45,7 +45,7 @@ pub struct Args {
 }
 
 /// Parses a flag value with the schema's serde names, so flags and JSON spell values alike.
-fn kebab<T: DeserializeOwned>(value: &str) -> Result<T, String> {
+pub(crate) fn kebab<T: DeserializeOwned>(value: &str) -> Result<T, String> {
     serde_json::from_value(serde_json::Value::String(value.to_owned()))
         .map_err(|_| format!("unknown value `{value}`"))
 }
@@ -91,7 +91,7 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
     Ok(())
 }
 
-fn read_catalog(path: &std::path::Path) -> anyhow::Result<Catalog> {
+pub(crate) fn read_catalog(path: &std::path::Path) -> anyhow::Result<Catalog> {
     Ok(svalbard_core::catalog::read_verified(path)?.catalog)
 }
 
@@ -200,7 +200,7 @@ fn bytes(size: u64) -> String {
 }
 
 /// The serde name of a schema enum, such as `macos-arm64`.
-fn kebab_name<T: serde::Serialize>(value: &T) -> String {
+pub(crate) fn kebab_name<T: serde::Serialize>(value: &T) -> String {
     serde_json::to_value(value)
         .ok()
         .and_then(|value| value.as_str().map(str::to_owned))

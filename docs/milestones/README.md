@@ -8,13 +8,13 @@ Mark a milestone complete only after its acceptance criteria pass and an evidenc
 | --- | --- | --- | --- | --- |
 | [01](01-contracts-fixtures.md) | Contracts and fixtures | none | Contract owner | Complete, [evidence](../../evidence/m01-contracts-fixtures.md) |
 | [02](02-workspace-host-detection.md) | Workspace scaffold and host detection | 01 | Client engineer | Complete except the second reference host and CI on four platforms, [evidence](../../evidence/m02-workspace-host-detection.md) |
-| [03](03-planner.md) | Planner | 01, 02 | Client engineer | Not started |
+| [03](03-planner.md) | Planner | 01, 02 | Client engineer | Complete, timing verified on one Mac only, [evidence](../../evidence/m03-planner.md) |
 | [04](04-sync-engine.md) | Sync engine | 01, 02 | Client engineer | Not started |
 | [05](05-update-self-update.md) | Update and self-update | 03, 04 | Client engineer | Not started |
 | [06](06-tui-wizard.md) | TUI wizard | 03, 04 | Client engineer | Not started |
-| [07](07-catalog-pipeline.md) | Catalog pipeline | 01 | Cloud engineer | Not started |
-| [08](08-licensing-service.md) | Licensing service | 01 | Cloud engineer | Not started |
-| [08b](08-licensing-service.md) | Licensing client: work item 4 of 08 (`crates/core/src/license/`, `activate` and `deactivate`) in this repo | 01, 02 | Client engineer | Not started |
+| [07](07-catalog-pipeline.md) | Catalog pipeline | 01 | Cloud engineer | Complete except the AWS deploy, staging key and S3 publish (Mike), evidence in the cloud repo at `evidence/m07-catalog-pipeline.md` |
+| [08](08-licensing-service.md) | Licensing service | 01 | Cloud engineer | Complete except the AWS deploy, staging token and Stripe and SES setup (Mike), evidence in the cloud repo at `evidence/m08-licensing-service.md` |
+| [08b](08-licensing-service.md) | Licensing client: work item 4 of 08 (`crates/core/src/license/`, `activate` and `deactivate`) in this repo | 01, 02 | Client engineer | Complete except a staging token, [evidence](../../evidence/m08b-licensing-client.md) |
 | [09](09-seed-catalog.md) | Seed catalog and tested profiles | 07, seed catalog settled | Curator | Not started |
 | [10](10-release-fulfillment.md) | Release pipeline and drive fulfillment | 05, 07, 08, 08b | Release owner | Not started |
 | [11](11-release-gate.md) | Integrated release gate | all of 01 to 10 | Release owner | Not started |
@@ -28,6 +28,14 @@ None.
 
 ## Known gaps
 
+- Contract request from 08 for `docs/contracts/entitlement.md` (additive): the API error codes and the `/catalog-url` shape (`{ token: <token file object> }` in, `{ url, sig_url, expires_at }` out) that the cloud repo's `docs/licensing.md` defines. 08b reads `active_devices` already; `/catalog-url` has no client yet.
+- The licensing webhook ignores `checkout.session.async_payment_succeeded`, so delayed payment methods get no key (08).
+- The cloud repo's catalog workflows cannot build in CI until this repo is pushed and the cloud workspace pins `svalbard-schema` by GitHub URL and tag (07).
 - `revision` and `minimum_client` are unchecked strings. Version comparison lands with 05.
 - M02 was verified on one Mac only. Windows and Linux detection, and CI on all four platforms, run once the repo is pushed and a second reference host is available.
-- `svalbard host --catalog` reads an unverified catalog file for templates. 04 switches it to the verified, cached catalog.
+- Release builds trust no entitlement or catalog key until the production public key is built in (`crates/core/src/trust.rs`).
+- `svalbard deactivate` frees only the current device. A lost device needs its `device_id`, which the `409 device_limit` answer does not carry.
+- No command shows license status yet; `svalbard_core::license::access` decides it for later milestones.
+- `svalbard host --catalog` and `svalbard plan --catalog` read an unverified catalog file. 04 switches them to the verified, cached catalog.
+- A lock `selection` cannot pin a variant, so the planner's "smaller variant" suggestion cannot be acted on yet. It needs an optional variant on `Selection`, an additive schema change (03).
+- `svalbard plan` estimates `svalbard` build sizes from the running binary until the release manifest gives real ones (05, 10), and plans against the target volume's capacity, not its free space.
