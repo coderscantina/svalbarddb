@@ -44,6 +44,8 @@ The test license keys are in the fixtures README. After editing the fixture cata
 
 One line for each trap that cost an agent time and that no config reveals.
 
+- The workspace needs rustc 1.95 (sysinfo 0.40). Mike's local `stable` is 1.92: run cargo as `cargo +1.100.0`.
+
 ## Writing
 
 Plain words, sentence case headings, straight quotes, no em dashes. Gitmoji commits with a lowercase plain-language subject, for example `✨ plan a kit for two host profiles`.

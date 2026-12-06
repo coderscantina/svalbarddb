@@ -1,0 +1,11 @@
+# Changelog
+
+All notable changes to this project are documented in this file. SvalbardDB uses [Calendar Versioning](https://calver.org/) with the format `YYYY.M.D`.
+
+## [Unreleased]
+
+### Added
+
+- `svalbard-schema`: catalog, lock and entitlement types with canonical JSON and Ed25519 signing
+- Fixture catalog and a local fixture server for tests
+- `svalbard host`: the current machine as a host profile, catalog templates and storage targets
