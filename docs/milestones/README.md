@@ -12,7 +12,7 @@ Mark a milestone complete only after its acceptance criteria pass and an evidenc
 | [04](04-sync-engine.md) | Sync engine | 01, 02 | Client engineer | Not started |
 | [05](05-update-self-update.md) | Update and self-update | 03, 04 | Client engineer | Not started |
 | [06](06-tui-wizard.md) | TUI wizard | 03, 04 | Client engineer | Not started |
-| [07](07-catalog-pipeline.md) | Catalog pipeline | 01 | Cloud engineer | Not started |
+| [07](07-catalog-pipeline.md) | Catalog pipeline | 01 | Cloud engineer | Complete except the AWS deploy, staging key and S3 publish (Mike), evidence in the cloud repo at `evidence/m07-catalog-pipeline.md` |
 | [08](08-licensing-service.md) | Licensing service | 01 | Cloud engineer | Not started |
 | [08b](08-licensing-service.md) | Licensing client: work item 4 of 08 (`crates/core/src/license/`, `activate` and `deactivate`) in this repo | 01, 02 | Client engineer | Not started |
 | [09](09-seed-catalog.md) | Seed catalog and tested profiles | 07, seed catalog settled | Curator | Not started |
@@ -28,6 +28,7 @@ None.
 
 ## Known gaps
 
+- The cloud repo's catalog workflows cannot build in CI until this repo is pushed and the cloud workspace pins `svalbard-schema` by GitHub URL and tag (07).
 - `revision` and `minimum_client` are unchecked strings. Version comparison lands with 05.
 - M02 was verified on one Mac only. Windows and Linux detection, and CI on all four platforms, run once the repo is pushed and a second reference host is available.
 - `svalbard host --catalog` reads an unverified catalog file for templates. 04 switches it to the verified, cached catalog.
