@@ -13,6 +13,10 @@ publish = false
 name = "svalbard"
 path = "src/main.rs"
 
+[features]
+# Trust the fixture test key in release builds too. Only for test releases.
+test-key = ["svalbard-core/test-key"]
+
 [dependencies]
 anyhow.workspace = true
 clap = { workspace = true, features = ["env"] }

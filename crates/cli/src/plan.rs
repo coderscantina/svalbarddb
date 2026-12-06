@@ -48,6 +48,10 @@ pub struct Args {
     /// Kit language, such as de. Repeatable. Default: the locale's language and en.
     #[arg(long, value_name = "LANG")]
     lang: Vec<String>,
+    /// Fail when the plan places an entry that is not redistributable. For prebuilt drives
+    /// we copy ourselves ([0004](../decisions/0004-no-mirror.md)).
+    #[arg(long)]
+    redistributable_only: bool,
     /// Print the plan as a new kit's svalbard.lock.json.
     #[arg(long)]
     json: bool,
@@ -101,6 +105,9 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
             .map_or(0, |meta| meta.len()),
     };
     let plan = plan::plan(&input);
+    if args.redistributable_only {
+        refuse_non_redistributable(&plan, &catalog)?;
+    }
 
     if args.json {
         let lock = plan.lock(
@@ -124,6 +131,28 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
         );
     }
     Ok(())
+}
+
+/// Fails naming every entry on the plan, selected or added as a runner, that the catalog
+/// does not mark redistributable.
+fn refuse_non_redistributable(plan: &Plan, catalog: &Catalog) -> anyhow::Result<()> {
+    let mut ids: Vec<&str> = Vec::new();
+    for file in &plan.files {
+        let blocked = catalog
+            .entries
+            .iter()
+            .any(|entry| entry.id == file.entry && !entry.redistributable);
+        if blocked && !ids.contains(&file.entry.as_str()) {
+            ids.push(&file.entry);
+        }
+    }
+    if ids.is_empty() {
+        return Ok(());
+    }
+    bail!(
+        "not redistributable, so not allowed on a prebuilt drive: {}",
+        ids.join(", ")
+    )
 }
 
 fn profiles(args: &Args, catalog: &Catalog) -> anyhow::Result<Vec<HostProfile>> {
