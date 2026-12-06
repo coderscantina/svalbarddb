@@ -24,7 +24,7 @@ None.
 - Create the private `svalbarddb-cloud` GitHub repo, when wanted.
 - Register svalbarddb.com ([0012](decisions/0012-domain.md)) before milestones 07 and 08 deploy. SECURITY and the code of conduct point at GitHub private advisories until there is a mail address.
 - `LICENSE` names Michael Wallner as licensor, as gh0st does. Say if it should be Coders Cantina.
-- Move the production private keys from the macOS login Keychain of Mike's Mac into AWS Secrets Manager (`svalbarddb/production/signing-key`, `svalbarddb/production/pro-catalog-url-key`), keep one offline backup, then delete the Keychain items. The public key `2026-1` is built into `crates/core/src/trust.rs`; debug builds also trust the fixture key.
+- Production keys (key id `2026-1`) are in Secrets Manager in eu-west-1 and in Bitwarden; their public halves are built into `crates/core/src/trust.rs` and the cloud repo. The cloud CDK app targets eu-central-1, so its region needs settling before the first deploy (cloud repo STATUS). Delete the copies left in the macOS login Keychain once that is settled.
 - AWS deploys, real signing keys, Stripe and SES setup for 07 and 08. The cloud repo's `docs/STATUS.md` lists the exact secrets, key files, endpoints and role variable they need.
 - Open product decisions: none in the [milestone index](milestones/README.md#open-decisions).
 
