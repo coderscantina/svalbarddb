@@ -45,7 +45,7 @@ Revision 1, agreed with Mike on 2026-12-06. Nothing described here is built or m
 
 **Process model.** A single short-lived CLI process. No daemon. Network is used only by `sync`, `update`, `activate` and `deactivate`. Every other command works offline.
 
-**Cloud** ([0003](decisions/0003-signed-static-catalog.md), [0009](decisions/0009-aws-signed-entitlements.md)): S3 + CloudFront serve the free catalog, the Pro catalog behind signed URLs, and release binaries. Rust Lambdas (cargo-lambda) handle the Stripe webhook, activation, deactivation and Pro catalog URLs. DynamoDB stores licenses and activations. CDK with separate stages. Region eu-central-1, account per barkeep.
+**Cloud** ([0003](decisions/0003-signed-static-catalog.md), [0009](decisions/0009-aws-signed-entitlements.md)): S3 + CloudFront serve the free catalog, the Pro catalog behind signed URLs, and release binaries. Rust Lambdas (cargo-lambda) handle the Stripe webhook, activation, deactivation and Pro catalog URLs. DynamoDB stores licenses and activations. CDK with separate stages. Region eu-west-1, account per barkeep.
 
 | Template pattern | Source | How SvalbardDB applies it |
 | --- | --- | --- |
