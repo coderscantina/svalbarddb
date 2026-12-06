@@ -11,7 +11,7 @@ Mark a milestone complete only after its acceptance criteria pass and an evidenc
 | [03](03-planner.md) | Planner | 01, 02 | Client engineer | Complete, timing verified on one Mac only, [evidence](../../evidence/m03-planner.md) |
 | [04](04-sync-engine.md) | Sync engine | 01, 02 | Client engineer | Complete, verified on one Mac only, [evidence](../../evidence/m04-sync-engine.md) |
 | [05](05-update-self-update.md) | Update and self-update | 03, 04 | Client engineer | Complete, verified on one Mac only, [evidence](../../evidence/m05-update-self-update.md) |
-| [06](06-tui-wizard.md) | TUI wizard | 03, 04 | Client engineer | Not started |
+| [06](06-tui-wizard.md) | TUI wizard | 03, 04 | Client engineer | Complete, verified on one Mac only, [evidence](../../evidence/m06-tui-wizard.md) |
 | [07](07-catalog-pipeline.md) | Catalog pipeline | 01 | Cloud engineer | Complete except the AWS deploy, staging key and S3 publish (Mike), evidence in the cloud repo at `evidence/m07-catalog-pipeline.md` |
 | [08](08-licensing-service.md) | Licensing service | 01 | Cloud engineer | Complete except the AWS deploy, staging token and Stripe and SES setup (Mike), evidence in the cloud repo at `evidence/m08-licensing-service.md` |
 | [08b](08-licensing-service.md) | Licensing client: work item 4 of 08 (`crates/core/src/license/`, `activate` and `deactivate`) in this repo | 01, 02 | Client engineer | Complete except a staging token, [evidence](../../evidence/m08b-licensing-client.md) |
@@ -46,3 +46,6 @@ None.
 - Self-update on Windows (renaming the running `svalbard.exe`) is untested (05).
 - When the host binary sits outside the kit, self-update downloads the same build twice, once for the kit and once for the host (05).
 - A failed update or sync on a signed Pro catalog URL prints the URL with its signed query string (05).
+- The wizard's review commands cannot reproduce a plan from the Pro catalog: `svalbard plan` and `sync` take a catalog URL but cannot ask the licensing API for the short-lived Pro one. The review step says so (06).
+- When a library entry vanishes, `update::diff` lists its runner files as "kept, no longer planned", which makes the wizard's update screen and `svalbard update` noisy (06, 05).
+- The wizard was checked at 80x24 in a real terminal on macOS only; Windows and Linux terminals are unverified (06).
