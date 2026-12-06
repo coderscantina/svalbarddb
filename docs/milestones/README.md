@@ -44,8 +44,6 @@ None.
 - `svalbard plan` estimates `svalbard` build sizes from the running binary until the release manifest gives real ones (05, 10), and plans against the target volume's capacity, not its free space.
 - The catalog and release URLs (`https://catalog.svalbarddb.com/catalog-free.json`, `https://releases.svalbarddb.com/release.json`) are confirmed (10) and work once Mike registers the domain, issues the certificates and deploys the stacks with them.
 - Self-update on Windows (renaming the running `svalbard.exe`) is untested (05).
-- When the host binary sits outside the kit, self-update downloads the same build twice, once for the kit and once for the host (05).
-- A failed update or sync on a signed Pro catalog URL prints the URL with its signed query string (05).
 - The wizard's review commands cannot reproduce a plan from the Pro catalog: `svalbard plan` and `sync` take a catalog URL but cannot ask the licensing API for the short-lived Pro one. The review step says so (06).
 - When a library entry vanishes, `update::diff` lists its runner files as "kept, no longer planned", which makes the wizard's update screen and `svalbard update` noisy (06, 05).
 - The wizard was checked at 80x24 in a real terminal on macOS only; Windows and Linux terminals are unverified (06).

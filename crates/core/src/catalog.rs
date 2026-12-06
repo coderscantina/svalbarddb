@@ -11,6 +11,8 @@ use crate::trust;
 /// The free catalog. Provisional: the domain is not deployed yet.
 pub const DEFAULT_CATALOG_URL: &str = "https://catalog.svalbarddb.com/catalog-free.json";
 
+/// Download errors name the URL without its query string: a signed Pro catalog URL carries its
+/// signature there, and error messages end up in terminals and bug reports.
 #[derive(Debug, thiserror::Error)]
 pub enum CatalogError {
     #[error("downloading {url}: {source}")]
@@ -66,14 +68,15 @@ pub async fn fetch_signed(
 }
 
 async fn get(client: &reqwest::Client, url: &str) -> Result<Vec<u8>, CatalogError> {
-    let fetch = |source| CatalogError::Fetch {
-        url: url.to_owned(),
-        source,
+    let shown = url.split_once('?').map_or(url, |(base, _)| base);
+    let fetch = |source: reqwest::Error| CatalogError::Fetch {
+        url: shown.to_owned(),
+        source: source.without_url(),
     };
     let response = client.get(url).send().await.map_err(fetch)?;
     if !response.status().is_success() {
         return Err(CatalogError::Status {
-            url: url.to_owned(),
+            url: shown.to_owned(),
             status: response.status(),
         });
     }
@@ -124,4 +127,30 @@ fn sig_path(path: &Path) -> PathBuf {
     let mut name = path.as_os_str().to_owned();
     name.push(".sig");
     PathBuf::from(name)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn errors_leave_out_the_signed_query() {
+        let server = svalbard_fixtures::FixtureServer::start().unwrap();
+        let client = reqwest::Client::new();
+        let query = "?Policy=p&Signature=secret&Key-Pair-Id=k";
+        let missing = format!("{}/pro/missing.json{query}", server.base_url());
+        // Port 9 (discard) has no listener here, so the request fails before any answer.
+        let unreachable = format!("http://127.0.0.1:9/catalog-pro.json{query}");
+
+        for url in [missing, unreachable] {
+            let error = fetch_signed(&client, &url, &url).await.unwrap_err();
+            let message = error.to_string();
+            assert!(!message.contains("Signature"), "{message}");
+            let base = url.split_once('?').unwrap().0;
+            assert!(
+                message.contains(&format!("downloading {base}:")),
+                "{message}"
+            );
+        }
+    }
 }

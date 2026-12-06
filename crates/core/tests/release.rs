@@ -1,5 +1,5 @@
-//! Self-update against the local fixture server: install, tampered manifests and binaries,
-//! rollback and a second run that finds nothing to do.
+//! Self-update against the local fixture server: install with one download per build,
+//! tampered manifests and binaries, rollback and a second run that finds nothing to do.
 
 #![cfg(unix)]
 
@@ -135,6 +135,10 @@ async fn installs_the_release_at_each_target_and_keeps_the_previous_build() {
         targets.iter().map(|t| t.place).collect::<Vec<_>>(),
         [Place::Kit, Place::Kit, Place::Kit, Place::Host]
     );
+    let hits = |platform: Platform| {
+        let path = format!("/releases/{NEW}/{}/svalbard", platform.as_str());
+        setup.server.hits(&path)
+    };
 
     let outcomes = setup.install(&url, &targets).await;
     assert!(
@@ -156,12 +160,10 @@ async fn installs_the_release_at_each_target_and_keeps_the_previous_build() {
     let other_path = setup.kit.join(binary_path(elsewhere()));
     assert_eq!(std::fs::read(&other_path).unwrap(), other);
     assert!(!previous_path(&other_path).exists());
+    // The host copies this platform's build from the kit instead of downloading it again.
+    assert_eq!((hits(here()), hits(elsewhere())), (1, 1));
 
     // A second run finds every target up to date and downloads nothing.
-    let hits = |platform: Platform| {
-        let path = format!("/releases/{NEW}/{}/svalbard", platform.as_str());
-        setup.server.hits(&path)
-    };
     let before = (hits(here()), hits(elsewhere()));
     let outcomes = setup.install(&url, &targets).await;
     assert!(
