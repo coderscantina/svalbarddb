@@ -17,9 +17,9 @@ use svalbard_core::storage::Volume;
 use svalbard_core::sync::read_lock;
 use svalbard_core::update::KeptReason;
 use svalbard_fixtures::{FixtureServer, VALID_TEST_KEY};
-use svalbard_schema::{
-    Catalog, FileStatus, Gpu, Lock, Platform, Status as EntryStatus, Tier, Timestamp, Variants,
-};
+use svalbard_schema::{Catalog, FileStatus, Gpu, Platform, Status as EntryStatus, Tier, Variants};
+#[cfg(unix)]
+use svalbard_schema::{Lock, Timestamp};
 
 use super::app::Screen;
 use super::license::Status;
