@@ -26,10 +26,17 @@ Mark a milestone complete only after its acceptance criteria pass and an evidenc
 
 From 09, with recommendations in the cloud repo's `evidence/m09-seed-catalog.md`:
 
-- List the uncensored entries (`qwen3.8-27b-abliterated`, `chroma1-hd`) or not. They are in the catalog, Pro and opt-in.
-- MiniMax Music 3 (kept as Pro, upstream only; its license requires UI attribution and misuse safeguards) or ACE-Step 1.5 (MIT).
-- Maps: one 67 GB world file (VersaTiles) or per-country files, which today means breaking either the no-mirror rule or URL pinning.
 - License calls before selling drives: Ubuntu ISO, LTX-2 community license, iFixit and the zimgit survival set as personal use only.
+
+Settled by Mike on 2026-12-07:
+
+- Uncensored entries stay listed, Pro and opt-in. `qwen3.8-27b-abliterated` stays `redistributable = false`, so it only ever downloads from upstream.
+- Music: replace MiniMax Music 3 with ACE-Step 1.5 (MIT). Not done yet.
+- Maps: the 67 GB VersaTiles world file for v1. Organic Maps per-country files once a desktop viewer exists.
+- Wikipedia size: the planner or wizard prefers nopic library variants on small drives; the catalog keeps strongest first. Not done yet.
+- Copyleft on prebuilt drives: a written source offer in `LICENSES/` pointing at the pinned upstream sources, and drop the unused espeak-ng data from Kokoro. Done: sync writes `LICENSES/SOURCE-OFFER.txt` on kits with GPL-family entries, and Kokoro is English and Chinese only.
+- Windows code signing: skipped. SmartScreen warns on a downloaded `svalbard.exe`; drives and `svalbard update` are not affected.
+- `LICENSE` licensor is Coders Cantina. Done.
 
 ## Known gaps
 
