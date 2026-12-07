@@ -266,6 +266,8 @@ fn zip_archive(entries: &[ArchiveEntry], padding: usize) -> Result<Vec<u8>, Erro
         let options = zip::write::SimpleFileOptions::default()
             .compression_method(zip::CompressionMethod::Stored)
             .last_modified_time(zip::DateTime::default())
+            // Without it, zip records DOS as the host on Windows and the bytes differ.
+            .system(zip::System::Unix)
             .unix_permissions(*mode);
         zip.start_file(path.as_str(), options).map_err(invalid)?;
         zip.write_all(bytes)
