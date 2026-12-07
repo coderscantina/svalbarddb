@@ -270,7 +270,7 @@ async fn install_one(
 
     if here == Some(target.platform) {
         let expected = format!("svalbard {}", release.version);
-        let got = match Command::new(path).arg("--version").output() {
+        let got = match version_output(path) {
             Ok(output) => String::from_utf8_lossy(&output.stdout).trim().to_owned(),
             Err(error) => error.to_string(),
         };
@@ -280,6 +280,21 @@ async fn install_one(
         }
     }
     Ok(Outcome::Installed { previous })
+}
+
+/// Runs `path --version`. Retries briefly while Linux reports the file busy: a child forked
+/// by another thread can still hold the write handle of a file just written (ETXTBSY).
+fn version_output(path: &Path) -> std::io::Result<std::process::Output> {
+    let mut attempt = 0;
+    loop {
+        match Command::new(path).arg("--version").output() {
+            Err(error) if error.kind() == ErrorKind::ExecutableFileBusy && attempt < 10 => {
+                attempt += 1;
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+            result => return result,
+        }
+    }
 }
 
 /// Where the build a new one replaces is kept: `svalbard.previous`, or
