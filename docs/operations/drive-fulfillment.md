@@ -59,6 +59,7 @@ Run in `~/fulfillment` with the drive mounted at `/Volumes/SVALBARD` and the int
 
    Expect no output on screen. Exit code 0 means every entry fits and is redistributable. If it fails, do not use `plan.json`:
    - `not redistributable ...` names the entries to drop from `<entries>`.
+   - Never put the opt-in uncensored entries in `<entries>`: anything in the `chat-uncensored` slot and `chroma1-hd` ([0011](../decisions/0011-uncensored-slot.md)). `chroma1-hd` is redistributable, so `--redistributable-only` does not catch it.
    - `Not on the kit` lists entries that do not fit or are gone upstream. Drop them or pick a smaller selection.
 
 3. Put the verified catalog on the drive, so `sync` and `update` use it:
