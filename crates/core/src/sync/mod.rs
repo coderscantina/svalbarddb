@@ -294,7 +294,16 @@ pub async fn sync(
     let mut hosts: HashMap<String, Arc<Semaphore>> = HashMap::new();
     let kit_dir: Arc<Path> = Arc::from(kit);
     let mut tasks = JoinSet::new();
+    // Paths that hold the same file (a tool build shared across platforms, an archive two
+    // runners use) download once, then copy: their partial files would share one name.
+    let mut first_of: HashMap<String, usize> = HashMap::new();
+    let mut copies = Vec::new();
     for (index, job) in queued {
+        if let Some(&source) = first_of.get(&job.sha256) {
+            copies.push((index, job.path, source));
+            continue;
+        }
+        first_of.insert(job.sha256.clone(), index);
         let host = reqwest::Url::parse(&job.url)
             .ok()
             .and_then(|url| url.host_str().map(str::to_owned))
@@ -321,8 +330,36 @@ pub async fn sync(
         });
     }
 
+    let mut failed: HashMap<usize, FileError> = HashMap::new();
     while let Some(joined) = tasks.join_next().await {
         let (index, path, result) = joined.expect("download tasks do not panic");
+        if let Err(error) = &result {
+            failed.insert(index, error.clone());
+        }
+        match result {
+            Ok(()) => {
+                lock.files[index].status = FileStatus::Present;
+                lock.updated_at = Timestamp::now();
+                write_lock(kit, &lock)?;
+                events(Event::Done { path: path.clone() });
+                report.downloaded.push(path);
+            }
+            Err(error) => {
+                events(Event::Failed {
+                    path: path.clone(),
+                    error: error.to_string(),
+                });
+                report.failed.push((path, error));
+            }
+        }
+    }
+
+    for (index, path, source) in copies {
+        let result = match failed.get(&source) {
+            Some(error) => Err(error.clone()),
+            None => copy_file(&kit.join(&lock.files[source].path), &kit.join(&path))
+                .map_err(|error| FileError::Io(error.to_string())),
+        };
         match result {
             Ok(()) => {
                 lock.files[index].status = FileStatus::Present;
@@ -344,6 +381,18 @@ pub async fn sync(
     report.missing_binaries = extras::write(kit, &lock, catalog, options.client_binary.as_deref())
         .map_err(|(path, source)| SyncError::Io { path, source })?;
     Ok(report)
+}
+
+/// Copies through a temp file and a rename, so an interrupted copy never looks complete.
+fn copy_file(from: &Path, to: &Path) -> std::io::Result<()> {
+    if let Some(parent) = to.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let mut tmp_name = to.as_os_str().to_owned();
+    tmp_name.push(".tmp");
+    let tmp = PathBuf::from(tmp_name);
+    std::fs::copy(from, &tmp)?;
+    std::fs::rename(&tmp, to)
 }
 
 /// A relative path of plain names, so a lock can never point outside the kit.
