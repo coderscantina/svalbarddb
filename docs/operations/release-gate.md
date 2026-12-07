@@ -11,9 +11,9 @@ Reference hosts:
 
 ## Before you start
 
-- [ ] The release workflow has published a real release, so `https://releases.svalbarddb.com/release.json` lists `svalbard` for all four platforms ([release runbook](release.md)).
+- [ ] CI is green on all four platforms on the pushed `main`, and the release workflow has published a real release, so `https://releases.svalbarddb.com/release.json` lists `svalbard` for all four platforms ([release runbook](release.md)).
 - [ ] The production catalog serves the seed (cloud repo: push `main`, dispatch `catalog publish` with `stage=production`). `curl -s https://catalog.svalbarddb.com/catalog-free.json | head -c 200` shows revision `2026.12.07.1` or newer, not `2026.12.06.1`.
-- [ ] Stripe live mode is set up: products, payment links, webhook. Payment links offer card and wallets only, no delayed methods (known gap from 08).
+- [ ] Stripe live mode is set up: products, payment links, and the webhook with `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded` and `charge.dispute.created`. The licensing Lambda with the delayed payment fix (cloud `main` after 2026-12-07) is deployed.
 - [ ] A 1 TB drive, formatted exFAT so both hosts can read and write it, mounted on the Mac as `/Volumes/SVALBARD`.
 - [ ] `svalbard` from the release installed on both hosts (`svalbard --version` shows the release version).
 
@@ -56,30 +56,29 @@ On the Mac, with Wi-Fi on:
 Do this on each host. Turn off Wi-Fi and unplug Ethernet. Check with `curl -sS -m 5 https://example.com` that there is no network.
 
 1. `svalbard verify --kit <drive>`. Expect `0 missing, 0 corrupt`. Record the wall time (see targets) and screenshot it.
-2. Runner archives are on the kit as downloaded, not extracted, and there is no start page yet (known gaps). Extract each runner you need into a scratch folder on the host, for example `~/svalbard-gate/<runner>` or `C:\svalbard-gate\<runner>`, and run it from there with the model paths on the drive. Record every manual step: they are the content the start page and `start/` scripts must automate.
-3. For each row below that applies to the host: start the runner with the model, do the check, record pass or fail, the time to first output, and a screenshot. A row passes when the check produces its output with no network.
+2. Open `START.html` on the drive in a browser. It lists every entry by slot with its start command, its script under `start/<platform>/` and its runner. Screenshot it.
+3. For each row below that applies to the host, start the entry with its script, or from the drive root with `./bin/macos-arm64/svalbard launch <entry>` (Mac) or `bin\windows-x64\svalbard.exe launch <entry>` (PC). The first start of a runner unpacks it into the host's cache: record how long that takes. Extra arguments go after `--`, for example `svalbard launch kokoro-82m -- "Hello"`. Do the check, record pass or fail, the time to first output and a screenshot. A row passes when the check produces its output with no network. Record every manual step: each one is a gap.
 
-Paths are relative to the drive. `<p>` is the host's platform.
+Ports: llama.cpp 8080, kiwix-serve 8090, VersaTiles 8091, whisper.cpp 8092, audio.cpp 8093, ComfyUI 8188.
 
-| Slot | Entry | Runner and launch | Check |
+| Slot | Entry | Runner | Check |
 | --- | --- | --- | --- |
-| chat | `qwen3.8-27b`, `qwen3.5-9b`, `qwen3.5-4b` | `llama-server -m models/chat/<entry>/<variant>/<model>.gguf --mmproj <mmproj file in the same folder> --port 8080`, from `runners/<p>/llama-cpp/b12977/`. On the 24 GB Mac the 27B models may need `sudo sysctl iogpu.wired_limit_mb=20480` first: record whether they do. | Open `http://127.0.0.1:8080`, ask "Name three ways to purify water", get an answer. For the 27B and 9B, attach a photo and ask what is on it. |
-| chat | `qwen3.8-27b` mlx-4bit (Mac only, if the wizard picked it) | Unpack the python-build-standalone archive from `runners/macos-arm64/mlx-lm/`, then `python3 -m pip install --no-index --find-links wheels mlx-lm==0.32.2` and `HF_HUB_OFFLINE=1 python3 -m mlx_lm.generate --model <model folder> --prompt "..."` | Generates text. |
-| chat-uncensored | `qwen3.8-27b-abliterated` | llama-server as above | Answers a prompt the stock model refuses. Do not screenshot the answer, record pass or fail only. |
-| image | `flux2-klein-4b`, `z-image-turbo`, `chroma1-hd` (PC only) | ComfyUI. Mac: unpack Python, `pip install --no-index --find-links wheels`, unpack `ComfyUI-0.47.0.tar.gz`, link the variant's `models/` folders into ComfyUI's, `HF_HUB_OFFLINE=1 python main.py --offline`. PC: extract `ComfyUI_windows_portable_nvidia.7z` (Windows 11 File Explorer opens `.7z`), link the models, run `run_nvidia_gpu.bat`. Never start with `--enable-manager`. | Load the variant's pinned workflow template, queue one image, it renders. Use a neutral prompt for `chroma1-hd`. |
-| video | `ltx-2.3`, `wan2.2-t2v-14b` (PC only) | ComfyUI as above | One short clip renders. |
-| stt | `whisper-small` | Mac: sherpa-onnx (`sherpa-onnx-offline` with the onnx-int8 encoder, decoder and tokens). PC: `whisper-cli -m <ggml file> -f <wav>` from whisper-cpp. | Transcribes a 30 s English and a 30 s German recording. |
-| stt | `parakeet-tdt-0.6b-v3` | Handy: install from `runners/<p>/handy/0.10.2/`, set `HANDY_DISABLE_UPDATER=1`, copy the GGUF into Handy's `models/` folder (portable mode on Windows: `Data/models`). | Dictation into a text editor works. |
-| tts | `kokoro-82m` | `sherpa-onnx-offline-tts` with the Kokoro model, voices, tokens and data dir from `models/tts/kokoro-82m/fp32/` | Writes a WAV that plays an English sentence. |
-| tts | `ming-3-tts-0.5b`, `voxcpm2` | audio.cpp from `runners/<p>/audio-cpp/0.9.7/`, started without `--ui-management` | Speaks a German sentence. |
-| music | `minimax-music3` | audio.cpp as above | Generates a 30 s clip. Check where the UI shows "MiniMax-Music3" (its license requires it). |
-| library | every ZIM entry | Mac: Kiwix app from the dmg, or `kiwix-serve --port 8081 <zim files>`. PC: Kiwix desktop or `kiwix-serve`. | Each ZIM opens and its search finds a page: "Water purification" in Wikipedia, WikiMed, Wikivoyage "Vienna", iFixit "battery", Stack Overflow "rust borrow", DevDocs "Array.map", army pubs, ready.gov, the survival set. |
-| library | `osm-world` | `versatiles serve` with the planet file and `frontend.br.tar.gz` (see `versatiles serve --help` for the static frontend flag) | The map renders and zooms to street level in Vienna with no external requests (check the browser's network tab). |
-| tool | `python`, `node`, `rust` | Unpack, run `python3 --version`, `node --version`, `rustc --version` and `cargo new hello && cargo build --offline` | Prints versions, the hello project builds. |
-| tool | `ghidra` | Unpack Ghidra and the bundled Temurin 25, set `JAVA_HOME`, run `ghidraRun` | Ghidra opens and imports a binary. |
-| tool | `vscodium` | Portable mode (`data` folder), `"update.mode": "none"` | Opens a folder. |
-| tool | `git` (PC only) | Portable Git | `git --version`, `git init` in a scratch folder. |
-| tool | `ventoy` (PC only) | Open the GUI | Lists drives. Do not install it on any drive. |
+| chat | `qwen3.8-27b`, `qwen3.5-9b`, `qwen3.5-4b` | llama.cpp (`llama-server`) | Open `http://127.0.0.1:8080`, ask "Name three ways to purify water", get an answer. For the 27B and 9B, attach a photo and ask what is on it. On the 24 GB Mac the 27B may need `sudo sysctl iogpu.wired_limit_mb=20480` first: record whether it does. |
+| chat | an mlx-4bit variant, only if the plan put one on the kit (Mac) | mlx-lm | `svalbard launch <entry> --runner mlx-lm` opens a chat in the terminal and answers. The first start installs its wheels offline. |
+| chat-uncensored | `qwen3.8-27b-abliterated` | llama.cpp | Answers a prompt the stock model refuses. Record pass or fail only, no screenshot of the answer. |
+| image | `flux2-klein-4b`, `z-image-turbo`, `chroma1-hd` (PC only) | ComfyUI | The browser opens ComfyUI. Load the variant's `workflow.json` from its folder on the drive, queue one image, it renders. Neutral prompt for `chroma1-hd`. |
+| video | `ltx-2.3`, `wan2.2-t2v-14b` (PC only) | ComfyUI | One short clip renders. |
+| stt | `whisper-small` | Mac: sherpa-onnx microphone; PC: whisper.cpp server | Mac: speak 30 s of English and German, the text appears. PC: open `http://127.0.0.1:8092` and transcribe a 30 s WAV in each language. |
+| stt | `parakeet-tdt-0.6b-v3` | Handy | Manual: the launch opens the installer or app. Install it, start it with `HANDY_DISABLE_UPDATER=1`, copy the Parakeet GGUF from the drive into Handy's `models/` folder, dictate into a text editor. |
+| tts | `kokoro-82m` | sherpa-onnx TTS | `svalbard launch kokoro-82m -- "Water must boil for one minute."` speaks the sentence. |
+| tts | `ming-3-tts-0.5b`, `voxcpm2` | audio.cpp | Open `http://127.0.0.1:8093`, speak a German sentence. |
+| music | `minimax-music3` | audio.cpp | Generate a 30 s clip. Check where the UI shows "MiniMax-Music3" (its license requires it). |
+| library | every ZIM entry | kiwix-serve | Open `http://127.0.0.1:8090`. Each ZIM opens and its search finds a page: "Water purification" in Wikipedia, WikiMed, Wikivoyage "Vienna", iFixit "battery", Stack Overflow "rust borrow", DevDocs "Array.map", army pubs, ready.gov, the survival set. |
+| library | `osm-world` | VersaTiles | Open `http://127.0.0.1:8091`. The map renders and zooms to street level in Vienna with no external requests (browser network tab). |
+| tool | `python`, `node`, `rust`, `git` (PC only) | own build | Mac and PC launch their installers: install, then `python3 --version`, `node --version`, `rustc --version`, `cargo new hello && cargo build --offline`, `git --version`. |
+| tool | `ghidra` | own build with Temurin 25 | Ghidra opens and imports a binary. |
+| tool | `vscodium` | own build, portable | Opens a folder. |
+| tool | `ventoy` (PC only) | own build | Opens and lists drives (needs admin). Do not install it on any drive. |
 | tool | `ubuntu-desktop-iso`, `systemrescue-iso` | none | Covered by `verify`. Optional: boot in a VM. |
 
 Rows that do not apply to a host (the "does not fit" cells in the plan table) get "not on this profile" in the report, with the planner's reason.
