@@ -15,16 +15,25 @@ test-key = []
 
 [dependencies]
 base64.workspace = true
+bzip2.workspace = true
+flate2.workspace = true
 jiff.workspace = true
+lzma-rust2.workspace = true
 rand.workspace = true
 reqwest = { workspace = true, features = ["blocking", "json", "rustls"] }
 serde.workspace = true
 serde_json.workspace = true
+sevenz-rust2.workspace = true
 sha2.workspace = true
 svalbard-schema.workspace = true
 sysinfo.workspace = true
+tar.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["sync", "io-util", "rt-multi-thread"] }
+zip.workspace = true
 
 [dev-dependencies]
+# Encoders, to build test archives of every format.
+lzma-rust2 = { workspace = true, features = ["encoder"] }
+sevenz-rust2 = { workspace = true, features = ["compress"] }
 svalbard-fixtures.workspace = true

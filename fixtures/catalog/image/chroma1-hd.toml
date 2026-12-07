@@ -29,6 +29,9 @@ url = "http://127.0.0.1:8765/files/image/chroma1-hd/bf16/workflow.json"
 size = 450
 sha256 = "fc26be6e455fac651afba19cc41b3c13b5b288ef698e1f6bc144b6502e64909c"
 
+[variants.launch]
+comfyui = ["--workflow", "{model}/workflow.json"]
+
 [[variants]]
 id = "fp8"
 label = "FP8"
@@ -48,3 +51,6 @@ path = "workflow.json"
 url = "http://127.0.0.1:8765/files/image/chroma1-hd/fp8/workflow.json"
 size = 450
 sha256 = "1196347ae90ae68489630d2f65d1f312739c4ad2c08cb7145d4b1ec994c07654"
+
+[variants.launch]
+comfyui = ["--workflow", "{model}/workflow.json"]

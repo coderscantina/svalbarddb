@@ -23,6 +23,9 @@ url = "http://127.0.0.1:8765/files/chat/mistral-nemo-12b/q5-k-m/mistral-nemo-12b
 size = 2000
 sha256 = "2eb93725cd3e62a7c03b5f4874d12a412c77a1c3456e07f1920b7e1a3f078c91"
 
+[variants.launch]
+llama-cpp = ["-m", "{model}/mistral-nemo-12b-q5_k_m.gguf"]
+
 [[variants]]
 id = "q4-k-m"
 label = "Q4_K_M"
@@ -36,3 +39,6 @@ path = "mistral-nemo-12b-q4_k_m.gguf"
 url = "http://127.0.0.1:8765/files/chat/mistral-nemo-12b/q4-k-m/mistral-nemo-12b-q4_k_m.gguf"
 size = 1700
 sha256 = "e727bef02aeb5c4322e965f46831bc596a6bcb4a7084a856bd1a23191d2ccf54"
+
+[variants.launch]
+llama-cpp = ["-m", "{model}/mistral-nemo-12b-q4_k_m.gguf"]

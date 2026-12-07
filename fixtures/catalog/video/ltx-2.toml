@@ -36,6 +36,9 @@ url = "http://127.0.0.1:8765/files/video/ltx-2/fp8/workflow.json"
 size = 520
 sha256 = "486e0daa249f68f38f0828f6229cce3a84e783e1ffc1bb14dd9bde369fbf1e84"
 
+[variants.launch]
+comfyui = ["--workflow", "{model}/workflow.json"]
+
 [[variants]]
 id = "q4-gguf"
 label = "Q4 GGUF"
@@ -61,3 +64,6 @@ path = "workflow.json"
 url = "http://127.0.0.1:8765/files/video/ltx-2/q4-gguf/workflow.json"
 size = 520
 sha256 = "51be8b983c492b5784171c003a3faa05d898f151611b93bb5c3fa0bfc6c3bd1a"
+
+[variants.launch]
+comfyui = ["--workflow", "{model}/workflow.json"]

@@ -23,6 +23,9 @@ url = "http://127.0.0.1:8765/files/stt/whisper-small/small/ggml-small.bin"
 size = 1300
 sha256 = "5fcf11715031abfbcbf75856b1cfad7a63fdac1ab40a6e2ca6570c1649b8f7bc"
 
+[variants.launch]
+whisper-cpp = ["-m", "{model}/ggml-small.bin"]
+
 [[variants]]
 id = "base"
 label = "base, multilingual"
@@ -34,3 +37,6 @@ path = "ggml-base.bin"
 url = "http://127.0.0.1:8765/files/stt/whisper-small/base/ggml-base.bin"
 size = 800
 sha256 = "75823657296d0720e7a34433b1f5f14e70791fd5ca730bf0d85f0fab6ee9ffc6"
+
+[variants.launch]
+whisper-cpp = ["-m", "{model}/ggml-base.bin"]

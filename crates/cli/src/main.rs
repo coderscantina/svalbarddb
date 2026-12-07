@@ -2,6 +2,7 @@
 
 mod format;
 mod host;
+mod launch;
 mod license;
 mod plan;
 mod prune;
@@ -28,6 +29,7 @@ enum Command {
     Host(host::Args),
     Sync(sync::Args),
     Verify(verify::Args),
+    Launch(launch::Args),
     Activate(license::ActivateArgs),
     Deactivate(license::DeactivateArgs),
     Plan(plan::Args),
@@ -51,6 +53,8 @@ fn main() -> anyhow::Result<ExitCode> {
         // Update may hand over to a newer build and exit with its code.
         Command::Update(args) => return update::run(&args),
         Command::Prune(args) => prune::run(&args),
+        // Launch exits with the started program's code.
+        Command::Launch(args) => return launch::run(&args),
     };
     result.map(|()| ExitCode::SUCCESS)
 }

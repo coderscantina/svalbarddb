@@ -23,6 +23,9 @@ url = "http://127.0.0.1:8765/files/music/minimax-music-3-small/bf16/music-3-smal
 size = 3300
 sha256 = "85b8c27ec1b591f3eb8e9188196e6776ddf3389c73016bffa8255795d9a09e7a"
 
+[variants.launch]
+audio-cpp = ["--model", "{model}/music-3-small-bf16.gguf"]
+
 [[variants]]
 id = "q4-k-m"
 label = "Q4_K_M"
@@ -36,3 +39,6 @@ path = "music-3-small-q4_k_m.gguf"
 url = "http://127.0.0.1:8765/files/music/minimax-music-3-small/q4-k-m/music-3-small-q4_k_m.gguf"
 size = 1900
 sha256 = "0a7149e0f12f577ba1bf088e5054b67c4a060832311489d3b4351ea560cc9977"
+
+[variants.launch]
+audio-cpp = ["--model", "{model}/music-3-small-q4_k_m.gguf"]

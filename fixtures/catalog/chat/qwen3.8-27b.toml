@@ -36,6 +36,9 @@ url = "http://127.0.0.1:8765/files/chat/qwen3.8-27b/q4-k-m/LICENSE"
 size = 420
 sha256 = "3cf8384a4847863f9b1973f5eb361d39a944fc829df1d038923ccbb301051989"
 
+[variants.launch]
+llama-cpp = ["-m", "{model}/qwen3.8-27b-q4_k_m.gguf", "--mmproj", "{model}/mmproj-qwen3.8-27b-f16.gguf"]
+
 [[variants]]
 id = "mlx-4bit"
 label = "MLX 4-bit"
@@ -62,6 +65,9 @@ url = "http://127.0.0.1:8765/files/chat/qwen3.8-27b/mlx-4bit/tokenizer.json"
 size = 900
 sha256 = "9b301859862f12bd866c5d5f51b83eb47706027e09873a435beff570937ca999"
 
+[variants.launch]
+mlx-lm = ["--model", "{model}"]
+
 [[variants]]
 id = "q3-k-m"
 label = "Q3_K_M"
@@ -82,3 +88,6 @@ path = "LICENSE"
 url = "http://127.0.0.1:8765/files/chat/qwen3.8-27b/q3-k-m/LICENSE"
 size = 420
 sha256 = "72ce6d546c7f33a26d12770faf91b38f4cc834426cfc6e7fd8e90a58a144d62c"
+
+[variants.launch]
+llama-cpp = ["-m", "{model}/qwen3.8-27b-q3_k_m.gguf"]

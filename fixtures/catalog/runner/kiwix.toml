@@ -14,60 +14,72 @@ id = "2.4.1"
 
 [[variants.platforms]]
 platform = "macos-arm64"
+extract = ["kiwix-desktop-2.4.1-macos-arm64.zip", "kiwix-tools-3.7.0-macos-arm64.tar.gz"]
+setup = [["{dir}/bin/kiwix-serve", "--version"]]
+launch = ["{dir}/bin/kiwix-serve", "--port", "8090", "{args}"]
 
 [[variants.platforms.files]]
 path = "kiwix-desktop-2.4.1-macos-arm64.zip"
 url = "http://127.0.0.1:8765/files/runner/kiwix/2.4.1/macos-arm64/kiwix-desktop-2.4.1-macos-arm64.zip"
 size = 1500
-sha256 = "82e2ba97d43bdc81049180f3c1b412952cc284d776dac17e1d8bf715a93aba46"
+sha256 = "e39558e350a83a0888871fa2438b95ef1557de6216a6bdc0d2e79ed116079dd5"
 
 [[variants.platforms.files]]
 path = "kiwix-tools-3.7.0-macos-arm64.tar.gz"
 url = "http://127.0.0.1:8765/files/runner/kiwix/2.4.1/macos-arm64/kiwix-tools-3.7.0-macos-arm64.tar.gz"
 size = 700
-sha256 = "f160f46326f317c952079fae1c3b6080152346d85b4cf9cea8d493afc5175e89"
+sha256 = "8041b0d2cdf82bf925e45a3130883a86b6e6acdb73c8c230381c0c16a760ac0b"
 
 [[variants.platforms]]
 platform = "windows-x64"
+extract = ["kiwix-desktop-2.4.1-windows-x64.zip", "kiwix-tools-3.7.0-windows-x64.tar.gz"]
+setup = [["{dir}/bin/kiwix-serve.cmd", "--version"]]
+launch = ["{dir}/bin/kiwix-serve.cmd", "--port", "8090", "{args}"]
 
 [[variants.platforms.files]]
 path = "kiwix-desktop-2.4.1-windows-x64.zip"
 url = "http://127.0.0.1:8765/files/runner/kiwix/2.4.1/windows-x64/kiwix-desktop-2.4.1-windows-x64.zip"
 size = 1570
-sha256 = "26c47c3d240b15464ca66f92a06a70ff00340f7f5de6f387f6d577aae703531e"
+sha256 = "f8a256611aded35b13ecaba525204a28187ad608d2b96e24dc82534f3c24d71f"
 
 [[variants.platforms.files]]
 path = "kiwix-tools-3.7.0-windows-x64.tar.gz"
 url = "http://127.0.0.1:8765/files/runner/kiwix/2.4.1/windows-x64/kiwix-tools-3.7.0-windows-x64.tar.gz"
 size = 730
-sha256 = "9cda97d28d5bb72ab9f0ee6222c62718ad1d00cff3cae65bc4720a15b10c6deb"
+sha256 = "4dc582ba2b07e07f37c6c27085296556296b39fee7c3307199c7dc95bff13fd4"
 
 [[variants.platforms]]
 platform = "linux-x64"
+extract = ["kiwix-desktop-2.4.1-linux-x64.tar.gz", "kiwix-tools-3.7.0-linux-x64.tar.gz"]
+setup = [["{dir}/bin/kiwix-serve", "--version"]]
+launch = ["{dir}/bin/kiwix-serve", "--port", "8090", "{args}"]
 
 [[variants.platforms.files]]
 path = "kiwix-desktop-2.4.1-linux-x64.tar.gz"
 url = "http://127.0.0.1:8765/files/runner/kiwix/2.4.1/linux-x64/kiwix-desktop-2.4.1-linux-x64.tar.gz"
 size = 1640
-sha256 = "14d16027f287c6620cbd9d5047a933c0f7ec2931f7c2b0e1d75a1e2cc37acede"
+sha256 = "0d420bc763fc5e2a4c83f13d949a406f2a898c264726500088fb810f2e837dd6"
 
 [[variants.platforms.files]]
 path = "kiwix-tools-3.7.0-linux-x64.tar.gz"
 url = "http://127.0.0.1:8765/files/runner/kiwix/2.4.1/linux-x64/kiwix-tools-3.7.0-linux-x64.tar.gz"
 size = 760
-sha256 = "544ae8707eba58382203bf3fb331033dfa634d8863077a924420861989364ea6"
+sha256 = "a61059d61de543f80f1ef8070783a8ae2a8934a1774e8d4dac63c6ea34d3ff0c"
 
 [[variants.platforms]]
 platform = "linux-arm64"
+extract = ["kiwix-desktop-2.4.1-linux-arm64.tar.gz", "kiwix-tools-3.7.0-linux-arm64.tar.gz"]
+setup = [["{dir}/bin/kiwix-serve", "--version"]]
+launch = ["{dir}/bin/kiwix-serve", "--port", "8090", "{args}"]
 
 [[variants.platforms.files]]
 path = "kiwix-desktop-2.4.1-linux-arm64.tar.gz"
 url = "http://127.0.0.1:8765/files/runner/kiwix/2.4.1/linux-arm64/kiwix-desktop-2.4.1-linux-arm64.tar.gz"
 size = 1710
-sha256 = "c62c4e535916b442bb3122481801828870b8409fe2bb330d1e33c1e763491e15"
+sha256 = "c43fcd060ae02c1b8ab9d65a7a9a5e70347b6d2cc7b07245e441f22b45d2da76"
 
 [[variants.platforms.files]]
 path = "kiwix-tools-3.7.0-linux-arm64.tar.gz"
 url = "http://127.0.0.1:8765/files/runner/kiwix/2.4.1/linux-arm64/kiwix-tools-3.7.0-linux-arm64.tar.gz"
 size = 790
-sha256 = "03b6a0bf050c187520e30abc0b4d3b7a9c6dbbf72b1b957b608744e213c402a7"
+sha256 = "37a3642153ee18d750c5c646c407bd6773c95a56983f70fb20703e9a4ca9e9e9"
