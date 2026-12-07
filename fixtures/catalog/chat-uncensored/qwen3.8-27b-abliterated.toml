@@ -23,6 +23,9 @@ url = "http://127.0.0.1:8765/files/chat-uncensored/qwen3.8-27b-abliterated/q4-k-
 size = 3600
 sha256 = "82087f90b35ebeef270442bae8864815dca2df0d0b371e1f94866b98edf052a9"
 
+[variants.launch]
+llama-cpp = ["-m", "{model}/qwen3.8-27b-abliterated-q4_k_m.gguf"]
+
 [[variants]]
 id = "q3-k-m"
 label = "Q3_K_M"
@@ -36,3 +39,6 @@ path = "qwen3.8-27b-abliterated-q3_k_m.gguf"
 url = "http://127.0.0.1:8765/files/chat-uncensored/qwen3.8-27b-abliterated/q3-k-m/qwen3.8-27b-abliterated-q3_k_m.gguf"
 size = 2900
 sha256 = "af77bd0642895bff65cec2be67f0fa9c3f65ce7e1f1c2945208458a0649d65c9"
+
+[variants.launch]
+llama-cpp = ["-m", "{model}/qwen3.8-27b-abliterated-q3_k_m.gguf"]

@@ -14,12 +14,15 @@ id = "0.3.62"
 
 [[variants.platforms]]
 platform = "macos-arm64"
+extract = ["ComfyUI-0.3.62-portable-macos-arm64.zip"]
+setup = [["{dir}/bin/comfyui", "--install-offline"]]
+launch = ["{dir}/bin/comfyui", "--listen", "127.0.0.1", "{args}"]
 
 [[variants.platforms.files]]
 path = "ComfyUI-0.3.62-portable-macos-arm64.zip"
 url = "http://127.0.0.1:8765/files/runner/comfyui/0.3.62/macos-arm64/ComfyUI-0.3.62-portable-macos-arm64.zip"
 size = 3000
-sha256 = "6151b19a507e456c0a3320ed354224b0f76f054ef7bbb00771171ee564bc0762"
+sha256 = "d2dbdde90a6a59e3aceea14eccfe5581b397fed9141be542642192dd06b155f7"
 
 [[variants.platforms]]
 platform = "windows-x64"
@@ -32,9 +35,12 @@ sha256 = "e565fb8cc17e04d884762a2988fd53443c54d19fe59f366ebe7ec568e8ac8424"
 
 [[variants.platforms]]
 platform = "linux-x64"
+extract = ["ComfyUI-0.3.62-portable-linux-x64.tar.gz"]
+setup = [["{dir}/bin/comfyui", "--install-offline"]]
+launch = ["{dir}/bin/comfyui", "--listen", "127.0.0.1", "{args}"]
 
 [[variants.platforms.files]]
 path = "ComfyUI-0.3.62-portable-linux-x64.tar.gz"
 url = "http://127.0.0.1:8765/files/runner/comfyui/0.3.62/linux-x64/ComfyUI-0.3.62-portable-linux-x64.tar.gz"
 size = 3400
-sha256 = "1fdf35a843b00bf6e2655d4020cdb6d6cab3a76c5bd4c9e9370f6b44a1ac7e6c"
+sha256 = "2962a2e21908d919e9ea6e2c0407e843f36612e48fd17f29cf0640947f795a06"

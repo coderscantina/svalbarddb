@@ -29,6 +29,9 @@ url = "http://127.0.0.1:8765/files/tts/kokoro-82m/f32/voices-en.bin"
 size = 500
 sha256 = "95ef092e8819729f0718d5d7e19a9c7c7bdec55957cea97da79c39be1244d2cb"
 
+[variants.launch]
+audio-cpp = ["--model", "{model}/kokoro-v1.0-f32.gguf", "--voices", "{model}/voices-en.bin"]
+
 [[variants]]
 id = "q8-0"
 label = "Q8_0"
@@ -46,3 +49,6 @@ path = "voices-en.bin"
 url = "http://127.0.0.1:8765/files/tts/kokoro-82m/q8-0/voices-en.bin"
 size = 500
 sha256 = "1ea74cd46dd42f4a2fbfce64d61a9496aa4b61bcfeb9044b8103e0b22c6a5aa3"
+
+[variants.launch]
+audio-cpp = ["--model", "{model}/kokoro-v1.0-q8_0.gguf", "--voices", "{model}/voices-en.bin"]

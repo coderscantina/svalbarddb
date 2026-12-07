@@ -15,60 +15,80 @@ label = "Ghidra 11.4 with Temurin 21"
 
 [[variants.platforms]]
 platform = "macos-arm64"
+extract = ["ghidra_11.4_PUBLIC.zip", "temurin-21-jdk-macos-arm64.zip"]
+launch = ["{dir}/bin/ghidraRun", "{args}"]
 
 [[variants.platforms.files]]
 path = "ghidra_11.4_PUBLIC.zip"
 url = "http://127.0.0.1:8765/files/tool/ghidra/11.4/macos-arm64/ghidra_11.4_PUBLIC.zip"
 size = 2600
-sha256 = "d38b69be51ad82a5cb6fcbc90b252dab5d2e94818d780216c81f2353a0c55b55"
+sha256 = "3020941ed2c7c8f98a78fd23fd4a7ac21f6298d939041b2dad34125d0bd7fe26"
 
 [[variants.platforms.files]]
 path = "temurin-21-jdk-macos-arm64.zip"
 url = "http://127.0.0.1:8765/files/tool/ghidra/11.4/macos-arm64/temurin-21-jdk-macos-arm64.zip"
 size = 1300
-sha256 = "8828d88c35cb60839face482620fd1fbe94b7f75abccf203e5598b9705e7e6a2"
+sha256 = "db705e226b45bd7aa0c782425ff3bac382142cc97d4f567c52b07cef63e45183"
+
+[variants.platforms.env]
+JAVA_HOME = "{dir}/jdk"
 
 [[variants.platforms]]
 platform = "windows-x64"
+extract = ["ghidra_11.4_PUBLIC.zip", "temurin-21-jdk-windows-x64.zip"]
+launch = ["{dir}/bin/ghidraRun.cmd", "{args}"]
 
 [[variants.platforms.files]]
 path = "ghidra_11.4_PUBLIC.zip"
 url = "http://127.0.0.1:8765/files/tool/ghidra/11.4/windows-x64/ghidra_11.4_PUBLIC.zip"
 size = 2600
-sha256 = "510b611ae8f5b0f6f34948750f2fffb00063a3fed75e9ad512c96ef7b692cde8"
+sha256 = "87e6e6e6b751895fc948675b0a6b72f891f67e2589ba8aafc32213d36cf98123"
 
 [[variants.platforms.files]]
 path = "temurin-21-jdk-windows-x64.zip"
 url = "http://127.0.0.1:8765/files/tool/ghidra/11.4/windows-x64/temurin-21-jdk-windows-x64.zip"
 size = 1390
-sha256 = "26ac56b9ddb064a2ae5adb3916739602e54636f224c0b873eb9789c52af5a3a4"
+sha256 = "785d6595a0bc577c5f6773647088543d47ba72f7f99badac1b8cddb97335d41b"
+
+[variants.platforms.env]
+JAVA_HOME = "{dir}/jdk"
 
 [[variants.platforms]]
 platform = "linux-x64"
+extract = ["ghidra_11.4_PUBLIC.zip", "temurin-21-jdk-linux-x64.tar.gz"]
+launch = ["{dir}/bin/ghidraRun", "{args}"]
 
 [[variants.platforms.files]]
 path = "ghidra_11.4_PUBLIC.zip"
 url = "http://127.0.0.1:8765/files/tool/ghidra/11.4/linux-x64/ghidra_11.4_PUBLIC.zip"
 size = 2600
-sha256 = "877efa0f8ee2c7e04ffb043c82508e4de5f2453bfe6252b46a4be7fc9d6c2aa3"
+sha256 = "4852728272e25e688b6e6a12b8bd4d29151be9a4c88c5dca53755807605484d9"
 
 [[variants.platforms.files]]
 path = "temurin-21-jdk-linux-x64.tar.gz"
 url = "http://127.0.0.1:8765/files/tool/ghidra/11.4/linux-x64/temurin-21-jdk-linux-x64.tar.gz"
 size = 1480
-sha256 = "a0f955fbbc400e4d09c1db3e98f9209f2845e0d13078ce4bb8f840ea85ef6d11"
+sha256 = "c078cbc3cce136bf41686c54d0deead814da2d71dc0e076ec81200faec87912c"
+
+[variants.platforms.env]
+JAVA_HOME = "{dir}/jdk"
 
 [[variants.platforms]]
 platform = "linux-arm64"
+extract = ["ghidra_11.4_PUBLIC.zip", "temurin-21-jdk-linux-arm64.tar.gz"]
+launch = ["{dir}/bin/ghidraRun", "{args}"]
 
 [[variants.platforms.files]]
 path = "ghidra_11.4_PUBLIC.zip"
 url = "http://127.0.0.1:8765/files/tool/ghidra/11.4/linux-arm64/ghidra_11.4_PUBLIC.zip"
 size = 2600
-sha256 = "66fd65e6b7b285d32e57afaf5ca90fde109f3bb28fd18034c520be4ef5a7e763"
+sha256 = "1b5d84cb908aa0ec873be2fc4f14a3e4112ccbe8aeae933f56e2f2dfde7a3bf0"
 
 [[variants.platforms.files]]
 path = "temurin-21-jdk-linux-arm64.tar.gz"
 url = "http://127.0.0.1:8765/files/tool/ghidra/11.4/linux-arm64/temurin-21-jdk-linux-arm64.tar.gz"
 size = 1570
-sha256 = "64c9f3c1a758791c77d7128134d179d119b9a157ec7572db93f72203a7ceaf42"
+sha256 = "89d61f2cb3db026ec781746f4fdfdc337333558efe5259cc0312cbe56c0d31dd"
+
+[variants.platforms.env]
+JAVA_HOME = "{dir}/jdk"

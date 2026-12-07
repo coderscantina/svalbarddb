@@ -22,6 +22,9 @@ url = "http://127.0.0.1:8765/files/library/wikipedia-de/nopic/wikipedia_de_all_n
 size = 3800
 sha256 = "27c3029756f9219efde74557152d5816292321e348fc510122e75ddd253b2585"
 
+[variants.launch]
+kiwix = ["{model}/wikipedia_de_all_nopic_2026-11.zim"]
+
 [[variants]]
 id = "mini"
 label = "Mini, nur Einleitungen, 2026-11"
@@ -33,3 +36,6 @@ path = "wikipedia_de_all_mini_2026-11.zim"
 url = "http://127.0.0.1:8765/files/library/wikipedia-de/mini/wikipedia_de_all_mini_2026-11.zim"
 size = 2000
 sha256 = "07c7ed810a86fb5dcb41f2c9bde1399ceaaf10edbfbe8bd3b0ced0629d1b99be"
+
+[variants.launch]
+kiwix = ["{model}/wikipedia_de_all_mini_2026-11.zim"]

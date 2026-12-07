@@ -22,6 +22,9 @@ url = "http://127.0.0.1:8765/files/library/osm-at/full/osm-at-2026-11.pmtiles"
 size = 3400
 sha256 = "af1bf2d2051865ce37913ba40970adcd9c49983f65b7ce3a75fc2e94933ed7e3"
 
+[variants.launch]
+pmtiles-viewer = ["{model}/osm-at-2026-11.pmtiles"]
+
 [[variants]]
 id = "lite"
 label = "Roads and places, 2026-11"
@@ -33,3 +36,6 @@ path = "osm-at-lite-2026-11.pmtiles"
 url = "http://127.0.0.1:8765/files/library/osm-at/lite/osm-at-lite-2026-11.pmtiles"
 size = 1500
 sha256 = "33192981dbbc8c1a5ba4b592314e130ff51c55d647c109836bff5c0bc1b6d728"
+
+[variants.launch]
+pmtiles-viewer = ["{model}/osm-at-lite-2026-11.pmtiles"]

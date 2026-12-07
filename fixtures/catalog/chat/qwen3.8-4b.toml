@@ -23,6 +23,9 @@ url = "http://127.0.0.1:8765/files/chat/qwen3.8-4b/q8-0/qwen3.8-4b-q8_0.gguf"
 size = 1600
 sha256 = "141e95b02f97f451b40a5b27dd689ace89bd6fce3c86ef88efe837ff7f286e69"
 
+[variants.launch]
+llama-cpp = ["-m", "{model}/qwen3.8-4b-q8_0.gguf"]
+
 [[variants]]
 id = "q4-k-m"
 label = "Q4_K_M"
@@ -37,3 +40,7 @@ path = "qwen3.8-4b-q4_k_m.gguf"
 url = "http://127.0.0.1:8765/files/chat/qwen3.8-4b/q4-k-m/qwen3.8-4b-q4_k_m.gguf"
 size = 1100
 sha256 = "1af4e805e77f3285f789279b34bef2f7b85af69c2bcd50a067a5d5e404449460"
+
+[variants.launch]
+llama-cpp = ["-m", "{model}/qwen3.8-4b-q4_k_m.gguf"]
+mlx-lm = ["--model", "{model}"]

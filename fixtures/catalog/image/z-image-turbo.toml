@@ -42,6 +42,9 @@ url = "http://127.0.0.1:8765/files/image/z-image-turbo/bf16/workflow.json"
 size = 450
 sha256 = "52d93b1b347a15b9abba7f205cb7a2fc148d2caf6da88349f2e826e7eadb5163"
 
+[variants.launch]
+comfyui = ["--workflow", "{model}/workflow.json"]
+
 [[variants]]
 id = "fp8"
 label = "FP8"
@@ -74,3 +77,6 @@ path = "workflow.json"
 url = "http://127.0.0.1:8765/files/image/z-image-turbo/fp8/workflow.json"
 size = 450
 sha256 = "3500e6c4c785dccef4e577faac485ec726e581441bec3773d1734555d23fdc55"
+
+[variants.launch]
+comfyui = ["--workflow", "{model}/workflow.json"]
