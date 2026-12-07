@@ -1,0 +1,44 @@
+Kit for 3 profiles on macos-arm64, windows-x64
+
+  slot            entry                   badbook                 m-series-24             rtx-16-32                  adds
+  chat            qwen3.5-4b              q4-k-m (llama-cpp)      q4-k-m (llama-cpp)      q4-k-m (llama-cpp)       4.1 GB
+  chat            qwen3.5-9b              q4-k-m (llama-cpp)      q4-k-m (llama-cpp)      q4-k-m (llama-cpp)       6.6 GB
+  chat            qwen3.8-27b             q4-k-m (llama-cpp)      q4-k-m (llama-cpp)      q3-k-xl (llama-cpp)     31.6 GB
+  chat-uncensored qwen3.8-27b-abliterated q4-k (llama-cpp)        q4-k (llama-cpp)        q3-k (llama-cpp)        32.2 GB
+  image           chroma1-hd              fp8mixed (comfyui)      -                       fp8mixed (comfyui)      17.7 GB
+  image           flux2-klein-4b          base-bf16 (comfyui)     base-bf16 (comfyui)     base-bf16 (comfyui)     16.1 GB
+  image           z-image-turbo           bf16 (comfyui)          bf16 (comfyui)          bf16 (comfyui)          20.7 GB
+  video           ltx-2.3                 -                       -                       dev-fp8 (comfyui)       43.0 GB
+  video           wan2.2-t2v-14b          -                       -                       fp8-4step (comfyui)     38.0 GB
+  stt             parakeet-tdt-0.6b-v3    q8-0 (handy)            q8-0 (handy)            q8-0 (handy)           772.0 MB
+  stt             whisper-small           onnx-int8 (sherpa-onnx) onnx-int8 (sherpa-onnx) ggml-f16 (whisper-cpp) 926.4 MB
+  tts             kokoro-82m              fp32 (sherpa-onnx)      fp32 (sherpa-onnx)      fp32 (sherpa-onnx)     401.2 MB
+  tts             ming-3-tts-0.5b         bf16 (audio-cpp)        bf16 (audio-cpp)        bf16 (audio-cpp)         3.1 GB
+  tts             voxcpm2                 bf16 (audio-cpp)        bf16 (audio-cpp)        bf16 (audio-cpp)         4.8 GB
+  music           minimax-music3          q4-0 (audio-cpp)        q4-0 (audio-cpp)        q4-0 (audio-cpp)         8.4 GB
+  library         armypubs-en             all (kiwix)             all (kiwix)             all (kiwix)              8.4 GB
+  library         devdocs-en              core (kiwix)            core (kiwix)            core (kiwix)            73.2 MB
+  library         ifixit-de               all (kiwix)             all (kiwix)             all (kiwix)              3.6 GB
+  library         ifixit-en               all (kiwix)             all (kiwix)             all (kiwix)              3.6 GB
+  library         osm-world               planet (versatiles)     planet (versatiles)     planet (versatiles)     66.8 GB
+  library         ready-gov-en            all (kiwix)             all (kiwix)             all (kiwix)              2.1 GB
+  library         stackoverflow-en        all (kiwix)             all (kiwix)             all (kiwix)            114.9 GB
+  library         wikimed-de              maxi (kiwix)            maxi (kiwix)            maxi (kiwix)           421.1 MB
+  library         wikimed-en              maxi (kiwix)            maxi (kiwix)            maxi (kiwix)             1.9 GB
+  library         wikipedia-de            maxi (kiwix)            maxi (kiwix)            maxi (kiwix)            48.6 GB
+  library         wikipedia-en            maxi (kiwix)            maxi (kiwix)            maxi (kiwix)           127.4 GB
+  library         wikivoyage-de           maxi (kiwix)            maxi (kiwix)            maxi (kiwix)             1.1 GB
+  library         wikivoyage-en           maxi (kiwix)            maxi (kiwix)            maxi (kiwix)             1.1 GB
+  library         zimgit-survival-en      set (kiwix)             set (kiwix)             set (kiwix)            861.5 MB
+  tool            ghidra                  12.2                    12.2                    12.2                     1.4 GB
+  tool            git                     -                       -                       2.56.1.2                75.2 MB
+  tool            node                    26.14.0                 26.14.0                 26.14.0                141.7 MB
+  tool            python                  3.15.2                  3.15.2                  3.15.2                 119.6 MB
+  tool            rust                    1.100.1                 1.100.1                 1.100.1                552.5 MB
+  tool            systemrescue-iso        13.03                   13.03                   13.03                    2.9 GB
+  tool            ubuntu-desktop-iso      26.04.1                 26.04.1                 26.04.1                 13.0 GB
+  tool            ventoy                  -                       -                       1.1.19                  16.6 MB
+  tool            vscodium                1.143.17232             1.143.17232             1.143.17232            439.6 MB
+  svalbard        2 builds                                                                                        13.3 MB
+
+Uses 627.8 GB of 980.0 GB (1.0 TB drive, 20.0 GB reserved)
