@@ -85,6 +85,18 @@ pub fn config_dir() -> Result<PathBuf, Error> {
         .ok_or(Error::NoConfigDir)
 }
 
+/// The licensing API's limit for a device label, in characters.
+pub const MAX_LABEL_CHARS: usize = 64;
+
+/// The label a device gets when the user names none: the hostname cut to
+/// [`MAX_LABEL_CHARS`], or `svalbard device` without one.
+pub fn default_device_label(hostname: Option<&str>) -> String {
+    match hostname.map(str::trim).filter(|name| !name.is_empty()) {
+        Some(name) => name.chars().take(MAX_LABEL_CHARS).collect(),
+        None => "svalbard device".to_owned(),
+    }
+}
+
 /// `<kit>/.svalbard/entitlement.json`.
 pub fn kit_token_path(kit: &Path) -> PathBuf {
     kit.join(".svalbard").join(TOKEN_FILE)
@@ -335,5 +347,17 @@ mod tests {
         assert!(groups[2].starts_with('4'));
         assert!(matches!(&groups[3][..1], "8" | "9" | "a" | "b"));
         assert_ne!(id, new_device_id());
+    }
+
+    #[test]
+    fn default_labels_fit_the_api_limit() {
+        let long = "x".repeat(80);
+        assert_eq!(
+            default_device_label(Some(&long)).chars().count(),
+            MAX_LABEL_CHARS
+        );
+        assert_eq!(default_device_label(Some(" studio ")), "studio");
+        assert_eq!(default_device_label(Some("")), "svalbard device");
+        assert_eq!(default_device_label(None), "svalbard device");
     }
 }

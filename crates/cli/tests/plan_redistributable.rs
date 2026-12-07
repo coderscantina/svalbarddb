@@ -24,7 +24,11 @@ fn plan(name: &str, entry: &str) -> Output {
         .args(["activate", VALID_TEST_KEY, "--api", &server.api_url()])
         .output()
         .unwrap();
-    assert!(activated.status.success());
+    assert!(
+        activated.status.success(),
+        "{}",
+        String::from_utf8_lossy(&activated.stderr)
+    );
     svalbard()
         .args(["plan", entry, "--catalog", CATALOG])
         .args(["--template", "m-series-24", "--capacity", "1TB"])

@@ -5,7 +5,6 @@
 mod svg;
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::time::{Duration, Instant};
 
 use ratatui::Terminal;
@@ -243,6 +242,7 @@ fn a_first_time_user_builds_a_two_profile_kit() {
 }
 
 /// The lock without what differs between two kits built from the same choices.
+#[cfg(unix)]
 fn comparable(mut lock: Lock) -> Lock {
     lock.kit_id = String::new();
     lock.created_at = Timestamp::UNIX_EPOCH;
@@ -271,7 +271,7 @@ fn the_review_commands_build_the_same_kit() {
             Some(rest) => format!("{} {rest}", bin.display()),
             None => command,
         };
-        let output = Command::new("sh")
+        let output = std::process::Command::new("sh")
             .args(["-c", &command])
             .current_dir(&work)
             .env("SVALBARD_CONFIG_DIR", dir.join("cli-config"))

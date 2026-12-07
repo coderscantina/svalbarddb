@@ -8,7 +8,7 @@ use ratatui::crossterm::event::{KeyCode, KeyEvent};
 use ratatui::layout::Rect;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Wrap};
-use svalbard_core::license::{DEFAULT_API_URL, Error};
+use svalbard_core::license::{DEFAULT_API_URL, Error, default_device_label};
 use svalbard_schema::LicenseKey;
 
 use super::app::App;
@@ -99,12 +99,7 @@ impl App {
             config_dir: self.config.config_dir.clone(),
             kit,
             key,
-            label: self
-                .config
-                .detection
-                .hostname
-                .clone()
-                .unwrap_or_else(|| "svalbard device".to_owned()),
+            label: default_device_label(self.config.detection.hostname.as_deref()),
         });
     }
 
