@@ -16,6 +16,7 @@ A kit is a directory, usually the root of an external drive, that holds everythi
   library/<entry-id>/<variant>/...
   tools/<platform>/<entry-id>/<variant>/...   per-platform tools such as Ghidra
   LICENSES/<entry-id>.txt        license text for every entry on the kit
+  LICENSES/SOURCE-OFFER.txt      written source offer, when the kit holds GPL-family entries
   .svalbard/partial/             in-progress downloads, safe to delete
 ```
 

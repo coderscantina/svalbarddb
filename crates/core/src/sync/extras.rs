@@ -3,7 +3,7 @@
 
 mod start;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 
@@ -41,6 +41,28 @@ pub(super) fn write(
             let path = kit.join("LICENSES").join(format!("{id}.txt"));
             write_atomic(&path, license_note(entry, paths).as_bytes()).map_err(|e| (path, e))?;
         }
+    }
+
+    let mut variants: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+    for file in lock
+        .files
+        .iter()
+        .filter(|f| f.status != FileStatus::Pending)
+    {
+        variants
+            .entry(&file.entry)
+            .or_default()
+            .insert(&file.variant);
+    }
+    let copyleft: Vec<(&Entry, BTreeSet<&str>)> = variants
+        .into_iter()
+        .filter_map(|(id, variants)| entries.get(id).map(|entry| (*entry, variants)))
+        .filter(|(entry, _)| needs_source_offer(&entry.license))
+        .collect();
+    if !copyleft.is_empty() {
+        let path = kit.join(SOURCE_OFFER);
+        let text = source_offer(&copyleft, &lock.updated_at.to_string());
+        write_atomic(&path, text.as_bytes()).map_err(|e| (path, e))?;
     }
 
     if let Some(binary) = client_binary
@@ -114,6 +136,46 @@ fn license_note(entry: &Entry, paths: &[&str]) -> String {
         }
     }
     note
+}
+
+/// The written source offer, relative to the kit root. Kits with GPL-family entries get one,
+/// because prebuilt drives are commercial copies of those programs.
+const SOURCE_OFFER: &str = "LICENSES/SOURCE-OFFER.txt";
+
+/// Where source requests go until SvalbardDB has a mail address.
+const SOURCE_CONTACT: &str = "https://github.com/coderscantina/svalbarddb/issues";
+
+/// GPL, LGPL and AGPL ask for the source, or a written offer, with every binary copy.
+fn needs_source_offer(license: &str) -> bool {
+    license.contains("GPL")
+}
+
+/// A GPLv2 section 3(b) and GPLv3 section 6(b) offer, listing each copyleft entry with the
+/// versions on the kit and the upstream project that publishes their source.
+fn source_offer(entries: &[(&Entry, BTreeSet<&str>)], updated_at: &str) -> String {
+    let mut text = String::new();
+    let _ = writeln!(text, "Written offer for source code");
+    let _ = writeln!(text);
+    let _ = writeln!(
+        text,
+        "The programs below are free software under the GNU General Public License family.\n\
+         Their upstream projects publish the source code of the versions on this kit.\n\
+         \n\
+         For at least three years from {updated_at}, when this kit was last updated,\n\
+         Coders Cantina will also give any third party a complete machine-readable copy of\n\
+         the corresponding source code of these programs, on a medium customarily used for\n\
+         software interchange, for no more than the cost of performing the distribution.\n\
+         Ask at {SOURCE_CONTACT}."
+    );
+    for (entry, variants) in entries {
+        let versions: Vec<&str> = variants.iter().copied().collect();
+        let _ = writeln!(text);
+        let _ = writeln!(text, "{} ({})", entry.name, entry.id);
+        let _ = writeln!(text, "  License:   {}", entry.license);
+        let _ = writeln!(text, "  Versions:  {}", versions.join(", "));
+        let _ = writeln!(text, "  Source:    {}", entry.upstream);
+    }
+    text
 }
 
 /// The license texts among an entry's files on the kit.
@@ -201,5 +263,28 @@ fn platform_name(platform: Platform) -> &'static str {
         Platform::WindowsX64 => "Windows x64",
         Platform::LinuxX64 => "Linux x64",
         Platform::LinuxArm64 => "Linux arm64",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn source_offer_lists_only_gpl_entries_with_their_versions() {
+        let json = include_str!("../../../../fixtures/catalog/dist/catalog-pro.json");
+        let catalog: Catalog = serde_json::from_str(json).unwrap();
+        let entry = |id: &str| catalog.entries.iter().find(|e| e.id == id).unwrap();
+        let kiwix = entry("kiwix");
+        let llama = entry("llama-cpp");
+
+        assert!(needs_source_offer(&kiwix.license));
+        assert!(!needs_source_offer(&llama.license));
+
+        let text = source_offer(&[(kiwix, BTreeSet::from(["14.0.0"]))], "2026-12-07");
+        assert!(text.contains("three years from 2026-12-07"), "{text}");
+        assert!(text.contains(&format!("{} (kiwix)", kiwix.name)), "{text}");
+        assert!(text.contains("Versions:  14.0.0"), "{text}");
+        assert!(text.contains(&kiwix.upstream), "{text}");
     }
 }
