@@ -46,6 +46,10 @@ min_unified_gb = 24             # Apple silicon unified memory, omit when not te
 runners = ["llama-cpp", "mlx-lm"]  # runner entry ids; Ollama is never a runner
 tested_profiles = ["m-series-24", "rtx-16-32"]   # profile template ids with an evidence note
 
+[variants.launch]               # optional; arguments per runner id that load this variant
+llama-cpp = ["-m", "{model}/model-q4_k_m.gguf"]   # {model} is this variant's directory on the kit
+mlx-lm = ["--model", "{model}"]
+
 [[variants.files]]
 path = "model-q4_k_m.gguf"      # relative path inside models/<slot>/<id>/<variant>/
 url = "https://huggingface.co/<org>/<repo>/resolve/<commit>/model-q4_k_m.gguf"
@@ -60,12 +64,28 @@ Runner entries use `slot = "runner"` and replace `min_*`, `runners`, `tested_pro
 id = "b5123"
 [[variants.platforms]]
 platform = "macos-arm64"        # macos-arm64 | windows-x64 | linux-x64 | linux-arm64
+extract = ["llama-b5123-bin-macos-arm64.zip"]   # optional; archives unpacked into {dir} on the host
+setup = [["{dir}/build/bin/llama-server", "--version"]]   # optional; run once in {dir} after unpacking
+launch = ["{dir}/build/bin/llama-server", "{args}", "--port", "8080"]   # optional; starts the runner
+[variants.platforms.env]        # optional; environment for setup and launch
+LLAMA_ARG_HOST = "127.0.0.1"
 [[variants.platforms.files]]
 path = "llama-b5123-bin-macos-arm64.zip"
 url = "https://github.com/..."
 size = 52000000
 sha256 = "<hex>"
 ```
+
+`svalbard launch <entry>` starts an entry on the host it runs on ([0014](../decisions/0014-launch-on-the-host.md)). Runner archives stay on the kit as downloaded. On first launch, `svalbard` unpacks the build's `extract` files in order into `{dir}`, a directory in the host's cache for that runner, platform and version, runs each `setup` command there, and records that it did. Then it runs `launch` with `env` set and `{dir}` as the working directory. Placeholders, each replaced inside any argument:
+
+| Placeholder | Becomes |
+| --- | --- |
+| `{dir}` | The build's unpacked directory on the host |
+| `{files}` | The build's directory on the kit, `runners/<platform>/<id>/<variant>` or `tools/<platform>/<id>/<variant>` |
+| `{model}` | In a variant's `launch` arguments: that variant's directory on the kit |
+| `{args}` | Only as a whole argument of a build's `launch`: the launched variant's arguments for this runner, or nothing for a tool |
+
+A build without `launch` cannot be launched; `START.html` then shows its files only. Formats for `extract`: `.zip`, `.tar.gz`, `.tgz`, `.tar.bz2`, `.tar.xz`, `.7z`.
 
 Rules:
 
@@ -121,7 +141,8 @@ A variant fits a host profile when the profile's dedicated VRAM is at least `min
 - `revoked_licenses` lists hashes, never keys. See the [entitlement contract](entitlement.md).
 - `minimum_client` makes older `svalbard` builds update themselves before applying the catalog.
 - A catalog profile has the [host profile](kit-layout.md#host-profiles) fields except `template`. `vram_gb` and `unified_gb` are omitted when absent.
-- Optional entry and variant fields (`languages`, `region`, `min_vram_gb`, `min_unified_gb`, `tested_profiles`, runner `label`) are omitted when absent, never `null`. Timestamps are RFC 3339 in UTC.
+- Optional entry and variant fields (`languages`, `region`, `min_vram_gb`, `min_unified_gb`, `tested_profiles`, `launch`, runner `label`, and the build fields `extract`, `setup`, `env`, `launch`) are omitted when absent, never `null`.
+- Readers ignore fields they do not know, so a v1 catalog may gain optional fields without breaking older `svalbard` builds. `catalog-build` still rejects unknown keys in the TOML sources, so curator typos fail the build. Timestamps are RFC 3339 in UTC.
 
 ## Signing
 

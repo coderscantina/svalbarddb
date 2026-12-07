@@ -103,3 +103,27 @@ fn kit_files_follow_the_kit_layout() {
         "models/chat-uncensored/x/q4"
     );
 }
+
+/// Older builds must read catalogs, locks and tokens that gained optional fields later.
+#[test]
+fn unknown_fields_are_ignored() {
+    fn with_extra(json: &str, pointer: &str) -> Value {
+        let mut value: Value = serde_json::from_str(json).unwrap();
+        value
+            .pointer_mut(pointer)
+            .and_then(Value::as_object_mut)
+            .expect("pointer names an object")
+            .insert("added_later".into(), Value::from(1));
+        value
+    }
+    let catalog = include_str!("data/catalog.json");
+    for pointer in ["", "/entries/0", "/entries/0/variants/0", "/profiles/0"] {
+        serde_json::from_value::<Catalog>(with_extra(catalog, pointer)).expect(pointer);
+    }
+    let lock = include_str!("data/lock.json");
+    for pointer in ["", "/files/0", "/profiles/0", "/client"] {
+        serde_json::from_value::<Lock>(with_extra(lock, pointer)).expect(pointer);
+    }
+    serde_json::from_value::<Entitlement>(with_extra(include_str!("data/entitlement.json"), ""))
+        .unwrap();
+}

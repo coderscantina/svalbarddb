@@ -14,6 +14,12 @@ id = "b5123"
 
 [[variants.platforms]]
 platform = "macos-arm64"
+extract = ["llama-b5123-bin-macos-arm64.zip"]
+setup = [["{dir}/build/bin/llama-server", "--version"]]
+launch = ["{dir}/build/bin/llama-server", "{args}", "--port", "8080"]
+
+[variants.platforms.env]
+LLAMA_ARG_HOST = "127.0.0.1"
 
 [[variants.platforms.files]]
 path = "llama-b5123-bin-macos-arm64.zip"

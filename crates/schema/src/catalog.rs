@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use jiff::Timestamp;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -88,7 +90,7 @@ impl Platform {
 /// One catalog entry. The same type reads a curator's TOML source file and an entry of the
 /// compiled JSON catalog. Deserializing rejects variants whose shape does not match the slot.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(remote = "Self", deny_unknown_fields)]
+#[serde(remote = "Self")]
 pub struct Entry {
     pub id: String,
     pub slot: Slot,
@@ -162,7 +164,6 @@ impl Variants {
 
 /// A model, library or other loadable variant with the hardware it needs.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct HardwareVariant {
     pub id: String,
     pub label: String,
@@ -175,11 +176,14 @@ pub struct HardwareVariant {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tested_profiles: Vec<String>,
     pub files: Vec<FileRef>,
+    /// Arguments per runner id that load this variant, put where the runner build's
+    /// `launch` has `{args}`. `{model}` stands for this variant's directory on the kit.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub launch: BTreeMap<String, Vec<String>>,
 }
 
 /// A runner or tool version with one build per platform.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct PlatformVariant {
     pub id: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -188,14 +192,27 @@ pub struct PlatformVariant {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct PlatformBuild {
     pub platform: Platform,
     pub files: Vec<FileRef>,
+    /// Paths of `files` to unpack, in order, into the build's directory on the host
+    /// (`{dir}`) before the first launch. `.zip`, `.tar.gz`, `.tgz`, `.tar.bz2`, `.tar.xz`
+    /// and `.7z`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub extract: Vec<String>,
+    /// Commands run once in `{dir}` after unpacking, such as an offline `pip install`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub setup: Vec<Vec<String>>,
+    /// Environment for `setup` and `launch`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub env: BTreeMap<String, String>,
+    /// The command that starts the runner or tool. `{args}` as a whole argument takes the
+    /// loaded variant's `launch` arguments for this runner.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub launch: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct FileRef {
     /// Relative to the variant directory on the kit.
     pub path: String,
@@ -207,7 +224,6 @@ pub struct FileRef {
 
 /// A hardware profile template curators test against.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct CatalogProfile {
     pub id: String,
     pub label: String,
@@ -224,7 +240,6 @@ pub struct CatalogProfile {
 /// sources. A build fills `revision` and `issued_at` when the source leaves them out, and
 /// may add revoked license hashes from other sources to `revoked_licenses`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct CatalogSource {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub revision: Option<String>,
@@ -239,7 +254,6 @@ pub struct CatalogSource {
 
 /// The compiled catalog, published as canonical JSON with a detached signature.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct Catalog {
     pub schema: u32,
     pub revision: String,

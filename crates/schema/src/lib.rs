@@ -9,6 +9,7 @@ mod kit;
 mod license_key;
 mod release;
 mod signing;
+mod strict;
 
 pub use catalog::{
     Catalog, CatalogProfile, CatalogSource, Entry, FileRef, HardwareVariant, Platform,
@@ -29,3 +30,4 @@ pub use signing::{
 
 pub use ed25519_dalek::{SigningKey, VerifyingKey};
 pub use jiff::Timestamp;
+pub use strict::unknown_keys;

@@ -61,5 +61,7 @@ A profile describes one machine the kit should serve.
 - The lock is written atomically (temp file plus rename) after each completed file, so an interrupted sync resumes from it.
 - Files not in the lock are left alone. `svalbard` never deletes a `present` or `kept` file unless the user runs an explicit prune.
 - `languages` defaults to the host locale plus English. Entries with `languages` are offered only when they match.
-- `START.html` and `start/` are regenerated on every sync and update from the lock. They are Pro; a free kit gets the same launch steps in `README.txt`.
+- `START.html` and `start/` are regenerated on every sync and update from the lock. They are Pro; a free kit gets the same launch steps in `README.txt`. Each script runs the kit's own `svalbard launch <entry>` for its platform ([0014](../decisions/0014-launch-on-the-host.md)); `START.html` lists every entry on the kit by slot with that command, the runner it uses per platform and the entry's license note.
+- Runner and tool archives stay on the kit as downloaded. `svalbard launch` unpacks them into the host's cache, never onto the kit.
+- Every v1 release reads a lock written by any v1 release: readers ignore fields they do not know. A release that rewrites a lock drops fields it does not know, so a field added later must be optional.
 - `reserve_bytes` keeps free space for runner caches and user data. Default 2% of capacity.

@@ -193,12 +193,25 @@ fn kebab<T: Serialize>(value: &T) -> Result<String, Error> {
     }
 }
 
-fn read_toml<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, Error> {
+/// Reads a curator source and rejects keys the schema does not know, since readers of the
+/// compiled catalog ignore them.
+fn read_toml<T: serde::de::DeserializeOwned + Serialize>(path: &Path) -> Result<T, Error> {
     let text = fs::read_to_string(path).map_err(|source| io(path, source))?;
-    toml::from_str(&text).map_err(|source| Error::Toml {
+    let toml_error = |source| Error::Toml {
         path: path.to_owned(),
         source,
-    })
+    };
+    let typed: T = toml::from_str(&text).map_err(toml_error)?;
+    let raw: toml::Value = toml::from_str(&text).map_err(toml_error)?;
+    let unknown = svalbard_schema::unknown_keys(&typed, &serde_json::to_value(raw)?)?;
+    if !unknown.is_empty() {
+        return Err(Error::Invalid(format!(
+            "{}: unknown keys {}",
+            path.display(),
+            unknown.join(", ")
+        )));
+    }
+    Ok(typed)
 }
 
 /// `catalog/<slot>/<id>.toml`, sorted.

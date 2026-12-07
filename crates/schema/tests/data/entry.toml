@@ -20,6 +20,10 @@ min_unified_gb = 24
 runners = ["llama-cpp", "mlx-lm"]
 tested_profiles = ["m-series-24", "rtx-16-32"]
 
+[variants.launch]
+llama-cpp = ["-m", "{model}/model-q4_k_m.gguf"]
+mlx-lm = ["--model", "{model}"]
+
 [[variants.files]]
 path = "model-q4_k_m.gguf"
 url = "https://huggingface.co/qwen/qwen3.8-27b/resolve/0123456789abcdef/model-q4_k_m.gguf"

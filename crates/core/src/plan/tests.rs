@@ -295,6 +295,10 @@ fn generated_catalog(count: usize) -> (Catalog, Vec<HostProfile>) {
                     .map(|&platform| PlatformBuild {
                         platform,
                         files: vec![file(format!("runner-{runner}.zip"), 50_000_000)],
+                        extract: Vec::new(),
+                        setup: Vec::new(),
+                        env: Default::default(),
+                        launch: Vec::new(),
                     })
                     .collect(),
             }]),
@@ -327,6 +331,7 @@ fn generated_catalog(count: usize) -> (Catalog, Vec<HostProfile>) {
                         files: (0..=extra_files)
                             .map(|f| file(format!("entry-{n}-v{v}-{f}.bin"), 4_000_000_000 >> v))
                             .collect(),
+                        launch: Default::default(),
                     })
                     .collect(),
             ),
