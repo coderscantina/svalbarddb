@@ -76,7 +76,7 @@ size = 52000000
 sha256 = "<hex>"
 ```
 
-`svalbard launch <entry>` starts an entry on the host it runs on ([0014](../decisions/0014-launch-on-the-host.md)). Runner archives stay on the kit as downloaded. On first launch, `svalbard` unpacks the build's `extract` files in order into `{dir}`, a directory in the host's cache for that runner, platform and version, runs each `setup` command there, and records that it did. Then it runs `launch` with `env` set and `{dir}` as the working directory. Placeholders, each replaced inside any argument:
+`svalbard launch <entry>` starts an entry on the host it runs on ([0014](../decisions/0014-launch-on-the-host.md)). Runner archives stay on the kit as downloaded. On first launch, `svalbard` unpacks the build's `extract` files in order into `{dir}`, a directory in the host's cache for that runner, platform and version, runs each `setup` command there, and records that it did. Then it runs `launch` with `env` set and `{dir}` as the working directory. The host cache is the OS cache dir (`~/Library/Caches/svalbard`, `%LOCALAPPDATA%\svalbard`, `$XDG_CACHE_HOME/svalbard` or `~/.cache/svalbard`), or `SVALBARD_CACHE_DIR` when set. Placeholders, each replaced inside any argument and any `env` value:
 
 | Placeholder | Becomes |
 | --- | --- |
