@@ -2,7 +2,7 @@
 
 Agreed with Mike on 2026-12-06. This file owns which slots, runners and picks the first catalog contains, and which of them are free. The entry format belongs to the [catalog contract](catalog.md) and the drive tree to the [kit layout](kit-layout.md).
 
-Picks are written as intent, not as pinned files. Several names come from the auto-generated captions of the "Emergency AI Kit" video (Dec 2026) and may be wrong. [Milestone 09](../milestones/09-seed-catalog.md) resolves each intent to an exact upstream repo, file, size, sha256 and license, tests it offline on a reference machine, and records any substitute in its evidence report. Sizes below are the video's figures and are only planning numbers.
+Picks are written as intent, not as pinned files. Several names come from the auto-generated captions of the "Emergency AI Kit" video (Dec 2026) and may be wrong. [Milestone 09](../milestones/09-seed-catalog.md) resolves each intent to an exact upstream repo, file, size, sha256 and license, tests it offline on a reference machine, and records any substitute in its evidence report. Sizes below are the video's figures and are only planning numbers. The resolved picks, substitutes and real sizes are in the cloud repo's `evidence/m09-seed-catalog.md`.
 
 ## Rules for every entry
 
@@ -32,7 +32,7 @@ Slot ids are the ones in the [catalog contract](catalog.md#slots). Maps are `lib
 | chat | llama.cpp `llama-server` on all OSes, mlx-lm on macOS | main: about 27B dense Q4 + vision (t24+), about 12B Q4 (t16); small: about 4B Q4 for easy work; MLX variants for Mac profiles | t16+ | 42 GB at t24 | Free (main and small) |
 | chat-uncensored | same as chat | the abliterated copy of the main model, about 17.7 GB | t16+ | 18 GB | Pro, opt-in |
 | image | ComfyUI portable, with one workflow JSON per model | Flux Klein class, about 18 GB; Z Image Turbo, 12 GB, Apache; an uncensored model (Chroma 1 HD, Apache, 17.8 GB, or an unfiltered alternative) | t16+ | about 60 GB | Pro, uncensored opt-in |
-| video | ComfyUI portable | LTX 2.x class, plus a second open model; MiniMax is excluded for its license | profiles with 16 GB+ VRAM, or t64 | about 50 GB | Pro, labeled "slow overnight batch" |
+| video | ComfyUI portable | LTX 2.x class, plus a second open model; MiniMax is excluded for its license | profiles with 16 GB+ VRAM, or t64; none fits the `m-series-24` reference profile, since both models need 16 GB of dedicated VRAM or 64 GB of unified memory | about 50 GB (81 GB as resolved) | Pro, labeled "slow overnight batch" |
 | stt | Handy (dictation), whisper.cpp (CPU fallback) | Parakeet v3, 0.7 GB, 25 European languages; small Whisper | all | about 2 GB | Free (whisper.cpp), Pro (Parakeet + Handy) |
 | tts | Kokoro runtime; audio.cpp | Kokoro, 360 MB, Apache, on all tiers; Ming 3.0 voice cloning, 3 GB, MIT, at t24+; a multilingual TTS for languages Ming lacks | all | about 8 GB | Free (Kokoro), Pro (rest) |
 | music | audio.cpp | MiniMax Music 3 small, about 8 GB, only if its license allows distribution, otherwise dropped | t24+ | 8 GB | Pro |

@@ -15,7 +15,7 @@ Mark a milestone complete only after its acceptance criteria pass and an evidenc
 | [07](07-catalog-pipeline.md) | Catalog pipeline | 01 | Cloud engineer | Complete except the AWS deploy, staging key and S3 publish (Mike), evidence in the cloud repo at `evidence/m07-catalog-pipeline.md` |
 | [08](08-licensing-service.md) | Licensing service | 01 | Cloud engineer | Complete except the AWS deploy, staging token and Stripe and SES setup (Mike), evidence in the cloud repo at `evidence/m08-licensing-service.md` |
 | [08b](08-licensing-service.md) | Licensing client: work item 4 of 08 (`crates/core/src/license/`, `activate` and `deactivate`) in this repo | 01, 02 | Client engineer | Complete except a staging token, [evidence](../../evidence/m08b-licensing-client.md) |
-| [09](09-seed-catalog.md) | Seed catalog and tested profiles | 07, seed catalog settled | Curator | Not started |
+| [09](09-seed-catalog.md) | Seed catalog and tested profiles | 07, seed catalog settled | Curator | Complete except the reference-host runs and `tested_profiles` (Mike's machines) and the production publish (Mike), evidence in the cloud repo at `evidence/m09-seed-catalog.md` |
 | [10](10-release-fulfillment.md) | Release pipeline and drive fulfillment | 05, 07, 08, 08b | Release owner | Complete except the first real release (push, Developer ID secrets, release stack deploy, Stripe live setup: Mike), self-update verified on macOS only, [evidence](../../evidence/m10-release-fulfillment.md) |
 | [11](11-release-gate.md) | Integrated release gate | all of 01 to 10 | Release owner | Not started |
 | [12](12-gpui-app.md) | gpui app (post-v1) | 11 | Client engineer | Not started |
@@ -24,10 +24,16 @@ Mark a milestone complete only after its acceptance criteria pass and an evidenc
 
 ## Open decisions
 
-None.
+From 09, with recommendations in the cloud repo's `evidence/m09-seed-catalog.md`:
+
+- List the uncensored entries (`qwen3.8-27b-abliterated`, `chroma1-hd`) or not. They are in the catalog, Pro and opt-in.
+- MiniMax Music 3 (kept as Pro, upstream only; its license requires UI attribution and misuse safeguards) or ACE-Step 1.5 (MIT).
+- Maps: one 67 GB world file (VersaTiles) or per-country files, which today means breaking either the no-mirror rule or URL pinning.
+- License calls before selling drives: Ubuntu ISO, LTX-2 community license, iFixit and the zimgit survival set as personal use only.
 
 ## Known gaps
 
+- From 09: the contract says `license` is an SPDX id, but Kokoro needs an expression (`Apache-2.0 AND GPL-3.0-or-later`); the fit rule cannot express VRAM plus RAM; the planner defaults to `wikipedia-en/maxi` (127 GB) on a 256 GB drive; the fixture `tool/ghidra` names Temurin 21, Ghidra 12.2 needs 25.
 - Contract request from 08 for `docs/contracts/entitlement.md` (additive): the API error codes that the cloud repo's `docs/licensing.md` defines. 08b reads `active_devices`; 05 added `sig_url` to `/catalog-url` and its client.
 - The licensing webhook ignores `checkout.session.async_payment_succeeded`, so delayed payment methods get no key (08).
 - The cloud repo's catalog workflows cannot build in CI until this repo is pushed and the cloud workspace pins `svalbard-schema` by GitHub URL and tag (07).
