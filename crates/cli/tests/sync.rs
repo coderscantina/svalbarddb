@@ -66,12 +66,14 @@ fn plan(catalog: &Catalog, paths: &[&str]) -> Lock {
     }
 }
 
+/// Reads each size through `fs::metadata`: on Windows, `DirEntry::metadata` returns the size
+/// cached in the directory, which lags behind a file still open for writing.
 fn partial_len(kit: &Path) -> u64 {
     std::fs::read_dir(kit.join(".svalbard/partial"))
         .map(|entries| {
             entries
                 .flatten()
-                .map(|entry| entry.metadata().map_or(0, |meta| meta.len()))
+                .map(|entry| std::fs::metadata(entry.path()).map_or(0, |meta| meta.len()))
                 .sum()
         })
         .unwrap_or(0)
