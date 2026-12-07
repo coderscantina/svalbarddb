@@ -201,3 +201,33 @@ async fn refuses_a_plan_for_another_catalog_revision() {
     .unwrap_err();
     assert!(matches!(error, sync::SyncError::Revision { .. }), "{error}");
 }
+
+#[tokio::test]
+async fn a_file_on_two_paths_downloads_once() {
+    let mut setup = Setup::new("shared").await;
+    // Give the mini variant the nopic file's bytes under its own path.
+    let entry = setup
+        .catalog
+        .entries
+        .iter_mut()
+        .find(|entry| entry.id == "wikipedia-en")
+        .unwrap();
+    let svalbard_schema::Variants::Hardware(variants) = &mut entry.variants else {
+        panic!("wikipedia-en has hardware variants");
+    };
+    let nopic = variants.iter().find(|v| v.id == "nopic").unwrap().files[0].clone();
+    let mini = &mut variants.iter_mut().find(|v| v.id == "mini").unwrap().files[0];
+    (mini.url, mini.size, mini.sha256) = (nopic.url.clone(), nopic.size, nopic.sha256.clone());
+    sync::apply_plan(&setup.kit, setup.plan(&[BIG, SMALL])).unwrap();
+
+    let (report, _) = setup.sync(&Options::default()).await;
+
+    assert!(report.failed.is_empty(), "{:?}", report.failed);
+    assert_eq!(report.downloaded.len(), 2);
+    assert_eq!(setup.server.hits(&nopic.url), 1);
+    assert_eq!(
+        std::fs::read(setup.kit.join(SMALL)).unwrap(),
+        std::fs::read(setup.kit.join(BIG)).unwrap()
+    );
+    assert_eq!(status(&setup, SMALL), FileStatus::Present);
+}
