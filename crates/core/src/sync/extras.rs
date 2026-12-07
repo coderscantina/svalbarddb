@@ -1,19 +1,22 @@
-//! The files a sync writes from the lock rather than downloading: `LICENSES/`, `README.txt`
-//! and the `svalbard` builds in `bin/`.
+//! The files a sync writes from the lock rather than downloading: `LICENSES/`, `README.txt`,
+//! the `svalbard` builds in `bin/` and, on Pro kits, `START.html` and `start/`.
+
+mod start;
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 
-use svalbard_schema::{Catalog, Entry, FileStatus, Lock, Platform, Slot};
+use svalbard_schema::{Catalog, Entry, FileStatus, Lock, Platform, Tier};
 
 use super::write_atomic;
 use crate::host;
 
 type IoResult<T> = Result<T, (PathBuf, std::io::Error)>;
 
-/// Writes the license notes and the README, copies `client_binary` to its platform's
-/// `bin/` directory, and returns the kit platforms that still have no build there.
+/// Writes the license notes, the README and on Pro kits the start page and scripts, copies
+/// `client_binary` to its platform's `bin/` directory, and returns the kit platforms that
+/// still have no build there.
 pub(super) fn write(
     kit: &Path,
     lock: &Lock,
@@ -54,8 +57,15 @@ pub(super) fn write(
         .filter(|platform| !kit.join(binary_path(*platform)).is_file())
         .collect();
 
+    let items = start::items(catalog, lock, &entries, &on_kit);
+    if lock.catalog.tier == Tier::Pro {
+        start::write_scripts(kit, &start::scripts(&items))?;
+        let path = kit.join("START.html");
+        write_atomic(&path, start::page(&items, lock, &on_kit).as_bytes())
+            .map_err(|e| (path, e))?;
+    }
     let path = kit.join("README.txt");
-    write_atomic(&path, readme(kit, lock, &entries, &on_kit).as_bytes()).map_err(|e| (path, e))?;
+    write_atomic(&path, readme(kit, lock, &items).as_bytes()).map_err(|e| (path, e))?;
     Ok(missing)
 }
 
@@ -95,17 +105,7 @@ fn license_note(entry: &Entry, paths: &[&str]) -> String {
     let _ = writeln!(note, "Upstream:         {}", entry.upstream);
     let redistributable = if entry.redistributable { "yes" } else { "no" };
     let _ = writeln!(note, "Redistributable:  {redistributable}");
-    let license_files: Vec<&&str> = paths
-        .iter()
-        .filter(|path| {
-            let name = path
-                .rsplit('/')
-                .next()
-                .unwrap_or_default()
-                .to_ascii_uppercase();
-            name.starts_with("LICENSE") || name.starts_with("COPYING") || name.starts_with("NOTICE")
-        })
-        .collect();
+    let license_files = license_files(paths);
     if !license_files.is_empty() {
         let _ = writeln!(note);
         let _ = writeln!(note, "License files on this kit:");
@@ -116,12 +116,23 @@ fn license_note(entry: &Entry, paths: &[&str]) -> String {
     note
 }
 
-fn readme(
-    kit: &Path,
-    lock: &Lock,
-    entries: &BTreeMap<&str, &Entry>,
-    on_kit: &BTreeMap<&str, Vec<&str>>,
-) -> String {
+/// The license texts among an entry's files on the kit.
+fn license_files<'a>(paths: &[&'a str]) -> Vec<&'a str> {
+    paths
+        .iter()
+        .copied()
+        .filter(|path| {
+            let name = path
+                .rsplit('/')
+                .next()
+                .unwrap_or_default()
+                .to_ascii_uppercase();
+            name.starts_with("LICENSE") || name.starts_with("COPYING") || name.starts_with("NOTICE")
+        })
+        .collect()
+}
+
+fn readme(kit: &Path, lock: &Lock, items: &[start::Item]) -> String {
     let mut text = String::new();
     let _ = writeln!(text, "SvalbardDB offline AI kit");
     let _ = writeln!(text);
@@ -138,6 +149,26 @@ fn readme(
         }
     }
     let _ = writeln!(text);
+    if lock.catalog.tier == Tier::Pro {
+        let _ = writeln!(
+            text,
+            "Open START.html for how to start each entry, or run its script in start/<platform>/."
+        );
+    } else {
+        let startable: Vec<&start::Item> =
+            items.iter().filter(|item| item.is_startable()).collect();
+        if !startable.is_empty() {
+            let _ = writeln!(
+                text,
+                "Start an entry with that svalbard, from this folder, no internet needed:"
+            );
+            for item in startable {
+                let command = format!("svalbard launch {}", item.entry.id);
+                let _ = writeln!(text, "  {command:<40} {}", item.entry.name);
+            }
+        }
+    }
+    let _ = writeln!(text);
     let _ = writeln!(
         text,
         "Check every file on the kit, no internet needed:  svalbard verify --kit <this folder>"
@@ -145,14 +176,15 @@ fn readme(
     let _ = writeln!(text, "Licenses of everything on the kit are in LICENSES/.");
     let _ = writeln!(text);
     let _ = writeln!(text, "On this kit:");
-    let mut rows: Vec<(Slot, &str, &str)> = on_kit
-        .keys()
-        .filter_map(|id| entries.get(id))
-        .map(|entry| (entry.slot, entry.id.as_str(), entry.name.as_str()))
-        .collect();
-    rows.sort();
-    for (slot, id, name) in rows {
-        let _ = writeln!(text, "  {:<16} {name} ({id})", slot.as_str());
+    for item in items {
+        let entry = item.entry;
+        let _ = writeln!(
+            text,
+            "  {:<16} {} ({})",
+            entry.slot.as_str(),
+            entry.name,
+            entry.id
+        );
     }
     let _ = writeln!(text);
     let _ = writeln!(

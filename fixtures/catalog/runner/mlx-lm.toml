@@ -15,9 +15,11 @@ label = "MLX LM 0.28.2 with bundled Python"
 
 [[variants.platforms]]
 platform = "macos-arm64"
+extract = ["mlx-lm-0.28.2-macos-arm64.tar.gz"]
+launch = ["{dir}/bin/mlx_lm.server", "{args}", "--port", "8081"]
 
 [[variants.platforms.files]]
 path = "mlx-lm-0.28.2-macos-arm64.tar.gz"
 url = "http://127.0.0.1:8765/files/runner/mlx-lm/0.28.2/macos-arm64/mlx-lm-0.28.2-macos-arm64.tar.gz"
 size = 2400
-sha256 = "9b2bf5420925b896122928e036e8a24a2051e8aea2f7b7115d2f63bf49617a72"
+sha256 = "9b04ec6e84a4290a037a61a7b3c0c98f79600bdf122ec3a7015c2a38638a3ff1"

@@ -47,8 +47,7 @@ pub fn activate(args: &ActivateArgs) -> anyhow::Result<()> {
     let label = args
         .label
         .clone()
-        .or(host::detect().hostname)
-        .unwrap_or_else(|| "svalbard device".to_owned());
+        .unwrap_or_else(|| license::default_device_label(host::detect().hostname.as_deref()));
     let config = license::config_dir()?;
     let api = Api::new(&args.api)?;
 

@@ -19,7 +19,8 @@ const GENERATED_DIRS: [&str; 2] = ["files", "catalog/dist"];
 
 /// Reads the sources under `fixtures` and returns every generated file: one blob per file
 /// ref, each entry source with its `url` and `sha256` filled in, and the signed catalogs.
-/// A blob's bytes depend only on its path and size.
+/// A blob's bytes depend only on its path and size, except build files named in `extract`,
+/// which are real archives, see [`archive`].
 pub fn build(fixtures: &Path) -> Result<Outputs, Error> {
     let catalog_dir = fixtures.join("catalog");
     let source: CatalogSource = read_toml(&catalog_dir.join("catalog.toml"))?;
@@ -131,7 +132,7 @@ fn fill_files(entry: &mut Entry, slot: &str, outputs: &mut Outputs) -> Result<()
             for variant in variants {
                 let dir = format!("{prefix}/{}", variant.id);
                 for file in &mut variant.files {
-                    fill_file(file, &dir, outputs)?;
+                    fill_file(file, &dir, None, outputs)?;
                 }
             }
         }
@@ -139,8 +140,20 @@ fn fill_files(entry: &mut Entry, slot: &str, outputs: &mut Outputs) -> Result<()
             for variant in variants {
                 for build in &mut variant.platforms {
                     let dir = format!("{prefix}/{}/{}", variant.id, kebab(&build.platform)?);
+                    // The program the build's launch starts, inside the unpacked build.
+                    let program = build
+                        .launch
+                        .first()
+                        .and_then(|program| program.strip_prefix("{dir}/"));
                     for file in &mut build.files {
-                        fill_file(file, &dir, outputs)?;
+                        let archive = build
+                            .extract
+                            .iter()
+                            .position(|name| name == &file.path)
+                            .map(|index| Archive {
+                                program: program.filter(|_| index == 0),
+                            });
+                        fill_file(file, &dir, archive, outputs)?;
                     }
                 }
             }
@@ -149,11 +162,19 @@ fn fill_files(entry: &mut Entry, slot: &str, outputs: &mut Outputs) -> Result<()
     Ok(())
 }
 
-fn fill_file(file: &mut FileRef, dir: &str, outputs: &mut Outputs) -> Result<(), Error> {
+fn fill_file(
+    file: &mut FileRef,
+    dir: &str,
+    archive: Option<Archive>,
+    outputs: &mut Outputs,
+) -> Result<(), Error> {
     let path = format!("{dir}/{}", file.path);
     let size = usize::try_from(file.size)
         .map_err(|_| Error::Invalid(format!("{path}: size does not fit in memory")))?;
-    let blob = blob(&path, size);
+    let blob = match archive {
+        Some(archive) => archive.build(&path, size)?,
+        None => blob(&path, size),
+    };
     file.url = format!("{COMMITTED_BASE}/files/{path}");
     file.sha256 = hex(&Sha256::digest(&blob));
     if outputs
@@ -181,6 +202,109 @@ fn blob(path: &str, size: usize) -> Vec<u8> {
     out
 }
 
+/// A runner or tool archive the fixture builds for real, so `svalbard launch` can unpack and
+/// start it. The first archive of a build holds the launch program, a script that prints its
+/// name and arguments (a `.cmd` batch file on Windows), and every archive holds a note naming
+/// itself. Stored, with fixed times and padded to the source's `size` in the zip or gzip
+/// comment, so the bytes are deterministic and the sizes stay.
+#[derive(Debug, Clone, Copy)]
+struct Archive<'a> {
+    program: Option<&'a str>,
+}
+
+impl Archive<'_> {
+    fn build(self, path: &str, size: usize) -> Result<Vec<u8>, Error> {
+        let name = path.rsplit('/').next().unwrap_or(path);
+        let mut entries = Vec::new();
+        if let Some(program) = self.program {
+            let stem = program.rsplit('/').next().unwrap_or(program);
+            let script = match stem.strip_suffix(".cmd") {
+                Some(stem) => format!("@echo off\r\necho fixture {stem} %*\r\n"),
+                None => format!("#!/bin/sh\necho \"fixture {stem} $*\"\n"),
+            };
+            entries.push((program.to_owned(), script.into_bytes(), 0o755));
+        }
+        entries.push((
+            format!("share/{name}.txt"),
+            format!("fixture archive {path}\n").into_bytes(),
+            0o644,
+        ));
+
+        let lower = name.to_ascii_lowercase();
+        let pad = |base: usize| {
+            size.checked_sub(base).ok_or_else(|| {
+                Error::Invalid(format!(
+                    "{path}: the archive needs {base} bytes, more than `size`"
+                ))
+            })
+        };
+        let bytes = if lower.ends_with(".zip") {
+            let padding = pad(zip_archive(&entries, 0)?.len())?;
+            zip_archive(&entries, padding)?
+        } else if lower.ends_with(".tar.gz") || lower.ends_with(".tgz") {
+            let tar = tar_archive(&entries)?;
+            let padding = pad(gzip(&tar, 0)?.len())?;
+            gzip(&tar, padding)?
+        } else {
+            return Err(Error::Invalid(format!(
+                "{path}: fixtures build only .zip, .tar.gz and .tgz archives"
+            )));
+        };
+        debug_assert_eq!(bytes.len(), size);
+        Ok(bytes)
+    }
+}
+
+type ArchiveEntry = (String, Vec<u8>, u32);
+
+/// A stored zip whose comment pads it by `padding` bytes.
+fn zip_archive(entries: &[ArchiveEntry], padding: usize) -> Result<Vec<u8>, Error> {
+    use std::io::Write;
+    let invalid = |error: zip::result::ZipError| Error::Invalid(format!("zip: {error}"));
+    let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    for (path, bytes, mode) in entries {
+        let options = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Stored)
+            .last_modified_time(zip::DateTime::default())
+            .unix_permissions(*mode);
+        zip.start_file(path.as_str(), options).map_err(invalid)?;
+        zip.write_all(bytes)
+            .map_err(|source| io(Path::new(path), source))?;
+    }
+    zip.set_comment("x".repeat(padding)).map_err(invalid)?;
+    Ok(zip.finish().map_err(invalid)?.into_inner())
+}
+
+fn tar_archive(entries: &[ArchiveEntry]) -> Result<Vec<u8>, Error> {
+    let mut tar = tar::Builder::new(Vec::new());
+    for (path, bytes, mode) in entries {
+        let mut header = tar::Header::new_gnu();
+        header.set_size(bytes.len() as u64);
+        header.set_mode(*mode);
+        header.set_mtime(0);
+        tar.append_data(&mut header, path, bytes.as_slice())
+            .map_err(|source| io(Path::new(path), source))?;
+    }
+    tar.into_inner()
+        .map_err(|source| io(Path::new("tar"), source))
+}
+
+/// Gzip whose header comment pads it by `padding` bytes: the comment and its terminating
+/// zero, so one byte of padding cannot be had.
+fn gzip(bytes: &[u8], padding: usize) -> Result<Vec<u8>, Error> {
+    use std::io::Write;
+    let mut builder = flate2::GzBuilder::new();
+    match padding {
+        0 => {}
+        1 => return Err(Error::Invalid("gzip: cannot pad by one byte".into())),
+        n => builder = builder.comment("x".repeat(n - 1)),
+    }
+    let mut gz = builder.write(Vec::new(), flate2::Compression::default());
+    gz.write_all(bytes)
+        .and_then(|()| gz.finish())
+        .map_err(|source| io(Path::new("gzip"), source))
+}
+
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
@@ -193,12 +317,25 @@ fn kebab<T: Serialize>(value: &T) -> Result<String, Error> {
     }
 }
 
-fn read_toml<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, Error> {
+/// Reads a curator source and rejects keys the schema does not know, since readers of the
+/// compiled catalog ignore them.
+fn read_toml<T: serde::de::DeserializeOwned + Serialize>(path: &Path) -> Result<T, Error> {
     let text = fs::read_to_string(path).map_err(|source| io(path, source))?;
-    toml::from_str(&text).map_err(|source| Error::Toml {
+    let toml_error = |source| Error::Toml {
         path: path.to_owned(),
         source,
-    })
+    };
+    let typed: T = toml::from_str(&text).map_err(toml_error)?;
+    let raw: toml::Value = toml::from_str(&text).map_err(toml_error)?;
+    let unknown = svalbard_schema::unknown_keys(&typed, &serde_json::to_value(raw)?)?;
+    if !unknown.is_empty() {
+        return Err(Error::Invalid(format!(
+            "{}: unknown keys {}",
+            path.display(),
+            unknown.join(", ")
+        )));
+    }
+    Ok(typed)
 }
 
 /// `catalog/<slot>/<id>.toml`, sorted.

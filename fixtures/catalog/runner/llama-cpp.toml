@@ -14,36 +14,60 @@ id = "b5123"
 
 [[variants.platforms]]
 platform = "macos-arm64"
+extract = ["llama-b5123-bin-macos-arm64.zip"]
+setup = [["{dir}/bin/llama-server", "--version"]]
+launch = ["{dir}/bin/llama-server", "{args}", "--port", "8080"]
 
 [[variants.platforms.files]]
 path = "llama-b5123-bin-macos-arm64.zip"
 url = "http://127.0.0.1:8765/files/runner/llama-cpp/b5123/macos-arm64/llama-b5123-bin-macos-arm64.zip"
 size = 1800
-sha256 = "c41611be5aa778b93c4098fcb9b64ab0b9c9c3d2912a575081d440b09bae51d9"
+sha256 = "05a122f4a2933422706c0cb078bf538983a4edb95d0711ce2fbf95128ac04298"
+
+[variants.platforms.env]
+LLAMA_ARG_HOST = "127.0.0.1"
 
 [[variants.platforms]]
 platform = "windows-x64"
+extract = ["llama-b5123-bin-windows-x64.zip"]
+setup = [["{dir}/bin/llama-server.cmd", "--version"]]
+launch = ["{dir}/bin/llama-server.cmd", "{args}", "--port", "8080"]
 
 [[variants.platforms.files]]
 path = "llama-b5123-bin-windows-x64.zip"
 url = "http://127.0.0.1:8765/files/runner/llama-cpp/b5123/windows-x64/llama-b5123-bin-windows-x64.zip"
 size = 1900
-sha256 = "8aaa9b062e1d1f982abad2831859219b062498abf4c83a55b54ea55ad0844e23"
+sha256 = "5700c741371664bd588d670f2be4735f4951d6a3dd761051faab134a72943bb0"
+
+[variants.platforms.env]
+LLAMA_ARG_HOST = "127.0.0.1"
 
 [[variants.platforms]]
 platform = "linux-x64"
+extract = ["llama-b5123-bin-linux-x64.tar.gz"]
+setup = [["{dir}/bin/llama-server", "--version"]]
+launch = ["{dir}/bin/llama-server", "{args}", "--port", "8080"]
 
 [[variants.platforms.files]]
 path = "llama-b5123-bin-linux-x64.tar.gz"
 url = "http://127.0.0.1:8765/files/runner/llama-cpp/b5123/linux-x64/llama-b5123-bin-linux-x64.tar.gz"
 size = 2000
-sha256 = "26d0a54e6e4e755d17b95851738272333e3c587fe9872ccfadb06db5282489be"
+sha256 = "955f73be21ea527926d939298a385ef24bdbb7e452b8f778a49429bfb1192047"
+
+[variants.platforms.env]
+LLAMA_ARG_HOST = "127.0.0.1"
 
 [[variants.platforms]]
 platform = "linux-arm64"
+extract = ["llama-b5123-bin-linux-arm64.tar.gz"]
+setup = [["{dir}/bin/llama-server", "--version"]]
+launch = ["{dir}/bin/llama-server", "{args}", "--port", "8080"]
 
 [[variants.platforms.files]]
 path = "llama-b5123-bin-linux-arm64.tar.gz"
 url = "http://127.0.0.1:8765/files/runner/llama-cpp/b5123/linux-arm64/llama-b5123-bin-linux-arm64.tar.gz"
 size = 2100
-sha256 = "58183ecef067b087a4accb9077d68ddb38bf41ee27008774316ecfec1542a8a8"
+sha256 = "825d848ba11f883b57c35a805682f8fc3ee14ceca0887c674c214a2736c051ef"
+
+[variants.platforms.env]
+LLAMA_ARG_HOST = "127.0.0.1"

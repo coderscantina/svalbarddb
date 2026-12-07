@@ -16,7 +16,6 @@ pub enum Plan {
 
 /// The signed entitlement payload returned by activation.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct Entitlement {
     pub v: u32,
     /// [`crate::LicenseKey::hash`] of the key this entitlement was issued for.
@@ -33,7 +32,6 @@ pub struct Entitlement {
 
 /// The token file `{ "payload": <base64 canonical payload JSON>, "sig": <base64> }`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct TokenFile {
     pub payload: String,
     pub sig: String,

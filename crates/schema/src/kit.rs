@@ -15,7 +15,6 @@ pub enum Gpu {
 
 /// One machine the kit serves. Absent memory sizes and `template` serialize as `null`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct HostProfile {
     pub id: String,
     /// Catalog profile id, or `None` for a detected machine.
@@ -30,7 +29,6 @@ pub struct HostProfile {
 
 /// `svalbard.lock.json` at the kit root.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct Lock {
     pub lock_version: u32,
     pub kit_id: String,
@@ -46,28 +44,24 @@ pub struct Lock {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct CatalogRef {
     pub tier: Tier,
     pub revision: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct Storage {
     pub capacity_bytes: u64,
     pub reserve_bytes: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct Selection {
     pub slot: Slot,
     pub entry: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct LockedFile {
     /// Relative to the kit root.
     pub path: String,
@@ -87,7 +81,6 @@ pub enum FileStatus {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct ClientInfo {
     pub version: String,
     pub platforms: Vec<Platform>,

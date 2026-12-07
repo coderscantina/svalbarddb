@@ -1,8 +1,10 @@
 //! The engine behind `svalbard`: host detection, storage targets, the signed catalog, sync,
-//! update and offline verification. The CLI and TUI only call into this crate.
+//! update, offline verification and launching entries on the host. The CLI and TUI only call
+//! into this crate.
 
 pub mod catalog;
 pub mod host;
+pub mod launch;
 pub mod license;
 pub mod plan;
 pub mod storage;

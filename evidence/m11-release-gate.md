@@ -1,6 +1,6 @@
 # Milestone 11: integrated release gate
 
-Status: prepared, not run. Everything that needs no money, no reference host and no production publish is done: the target checklist with how each number is measured, the Stripe acceptable use check, the release-blocker review, the run script and dry runs. The gate itself waits on Mike (last section). Mike decides the launch.
+Status: prepared, not run. Everything that needs no money, no reference host and no production publish is done: the target checklist with how each number is measured, the Stripe acceptable use check, the release-blocker review, the run script and dry runs. On Mike's go (2026-12-07) six of the seven release blockers are fixed in code and data; the seventh, the first real release, is Mike's to run. The gate itself waits on Mike (last section). Mike decides the launch.
 
 Prepared on 2026-12-07 on branch `m11-release-gate` from public `main` at de0f4d0, cloud repo `main` at 19be098. Machine: MacBook, Apple M-series, 32 GB unified, macOS 27.2.1, rustc and cargo 1.100.0. This Mac is not the 24 GB reference host.
 
@@ -93,26 +93,48 @@ The four license calls and the MiniMax Music 3 decision from 09 also block prebu
 
 - The planner counts a file once per platform even when it is the same file: the Ubuntu and SystemRescue ISOs are listed per platform and count 13.0 GB and 2.9 GB for two platforms, and the 8 GB Qwen 3 text encoder counts for both Flux and Z-Image. The kit stores them twice too, since paths differ. Not a blocker at 1 TB (628 of 980 GB); it wastes about 17 GB. Fix: place a file once per sha256 and reference it, or let tool files that are the same on every platform live under one path (contract owner).
 
+## Blocker fixes
+
+Done on 2026-12-07 on `m11-release-gate` (public) and cloud `main`, by the integration owner and three subagents.
+
+| Blocker | Fix | Where | Verified |
+| --- | --- | --- | --- |
+| CI red on macOS and Windows | The macOS failure was a real bug: without `--label`, `activate` sent the hostname, and GitHub's macOS runner hostnames are longer than the API's 64 characters. The default label is now the hostname cut to 64 characters, in the CLI and the wizard. The wizard test helpers used only by the unix test are gated, which fixes Windows clippy. | public 71c1c53 | Tests and clippy on macOS. The Windows clippy run needs CI: cross-checking fails locally because `aws-lc-sys` needs the MSVC headers. |
+| No start page or `start/` scripts | `svalbard launch [--kit DIR] <entry> [--runner ID] [--dry-run] [-- ARGS]`. Sync and update write `START.html` and `start/<platform>/<slot>-<entry>.(sh\|cmd)` on Pro kits, launch lines in `README.txt` on free kits. [0014](../docs/decisions/0014-launch-on-the-host.md) | public 28f2bd1, 4c55fd9 | Unit tests per archive format, path escapes, placeholder expansion and variant choice; a CLI test that syncs a fixture Pro kit, checks the page and scripts, and launches an entry offline through its script. `START.html` checked in a rendered preview. |
+| Runner archives not extracted | `svalbard launch` unpacks a build's `extract` archives into the host cache on first start (`.zip`, `.tar.gz`, `.tar.bz2`, `.tar.xz`, `.7z`), never onto the kit, then runs `setup` once. New optional catalog fields `extract`, `setup`, `env`, `launch` on builds and per-runner `launch` arguments on variants. The seed catalog has launch data for every runner and entry, with every `{dir}` path taken from the real archive listings. | public 76909db; cloud `m11-catalog-launch` | macOS runs of llama.cpp, mlx-lm (offline wheel install), ComfyUI (`--quick-test-for-ci`), sherpa-onnx speech to text and text to speech, kiwix-serve, VersaTiles and audio.cpp `--version` from their real archives. Windows and Linux builds checked by archive listing only. |
+| `deny_unknown_fields` on v1 types | Removed from every catalog, lock and entitlement type. `svalbard_schema::unknown_keys` keeps curator sources strict in the fixture builder and in `catalog-build`. | public 76909db; cloud `m11-catalog-launch` | A test that extra fields at every level parse; a test that a misspelled source key fails. |
+| Delayed payments get no key | The webhook issues the key on `checkout.session.async_payment_succeeded`, logs `async_payment_failed`, and keeps one key per checkout session whatever the event order. | cloud 735e13f | Five webhook tests against DynamoDB Local. |
+| License texts on prebuilt drives | 63 pinned license files added: 33 for models and libraries (with Gemma's notice for LTX-2.3), 30 for runner and tool builds whose archives carry none. `catalog-build check` fails a redistributable slot entry whose variant has no license file. | cloud `m11-catalog-launch` | `catalog-build check`: `ok: 48 entries, 1020 files`; compile, sign with the test key and verify: free 12 entries, pro 48, revision 2026.12.07.2. |
+| The release workflow has never run | Not code. Mike pushes, adds the secrets and runs the test release. | | |
+
+Left manual by design, for the gate to record: Handy (installer or app, the Parakeet GGUF copied into its models folder by hand), the Node, Python, Rust and Git installers on macOS and Windows, and opening the browser for the web UIs. A follow-up could let a build name a URL that `svalbard launch` opens once the server answers.
+
+New for Mike: prebuilt drives would ship copyleft binaries (Git for Windows, Ventoy, the Ubuntu and SystemRescue ISOs, Kiwix, ComfyUI, the espeak-ng data in Kokoro, Temurin, Ghidra's GPL parts). GPL asks for the source or a written offer with commercial copies. The NVIDIA CUDA runtime DLLs ship under NVIDIA's EULA. Recommendation: put a written source offer (pointing at the pinned upstream source releases) in `LICENSES/` on prebuilt drives, and drop the unused espeak-ng data from Kokoro.
+
 ## Acceptance criteria
 
 | Criterion | Result |
 | --- | --- |
 | Every agreed target passes, with numbers in the report | Not verified. Measurement method for each target is in the run script; dry-run numbers above pass for planner time, unchanged update and binary size on macOS. |
 | Every slot on the kit launched offline on each reference host it fits, or the report says why not | Not verified. Run script lists every slot and profile; the "does not fit" cells come from the planner. |
-| No open known gaps marked as release blockers | Fails today: seven blockers above. |
+| No open known gaps marked as release blockers | Six of seven fixed (see blocker fixes). Open: the first real release, which needs Mike's push and secrets, and the GPL source question for prebuilt drives. |
 | Stripe acceptable use checked against the uncensored opt-ins | Pass, with conditions (section above). |
 
 ## Checks
 
-- No crate changed. The dry runs used release builds of `svalbard-cli` (with and without `test-key`), `svalbard-fixtures` and the cloud repo's `catalog-build`, all with `cargo +1.100.0`.
-- `cargo fmt`, `clippy` and tests were not rerun: no code changed.
+- Preparation: no crate changed. The dry runs used release builds of `svalbard-cli` (with and without `test-key`), `svalbard-fixtures` and the cloud repo's `catalog-build`, all with `cargo +1.100.0`.
+- Blocker fixes, public `m11-release-gate`: `cargo +1.100.0 fmt --all --check`, `clippy --workspace --all-targets -- -D warnings` and `test --workspace` pass on macOS arm64 (120 tests, 1 ignored throughput test), then `test -p svalbard-core -p svalbard-cli` again after the argument passthrough. Release binary with `svalbard launch`: 7,344,768 bytes on macOS arm64.
+- Cloud: `catalog-build` fmt, clippy and 8 tests; `lambda-licensing` fmt, clippy and 20 tests against DynamoDB Local; `catalog-build check`, compile, sign and verify as in the table above.
+- Not run: anything on Windows or Linux.
 
 ## Waiting on Mike
 
-- Get the blockers above fixed or waive them: decide which go into a fix milestone before 11 can run.
+- Push both repos' `main` so CI runs on all four platforms and the cloud workspace can fetch the new schema pin.
+- Decide on the GPL source offer for prebuilt drives (blocker fixes section).
+- Add `checkout.session.async_payment_succeeded` and `checkout.session.async_payment_failed` to the live Stripe webhook endpoint, and deploy the licensing stack.
 - Publish the seed: push the cloud repo, dispatch `catalog publish` with `stage=production`.
 - Run the test release (release runbook) so `release.json` lists all four platforms.
-- Stripe live setup: products, payment links limited to instant methods, webhook secret. Then buy one Pro key with a real card.
+- Stripe live setup: products, payment links, webhook secret. Then buy one Pro key with a real card.
 - A 1 TB drive and both reference hosts (24 GB M-series Mac, RTX 16 GB / 32 GB RAM PC), then sections 1 to 5 of the run script with Wi-Fi off.
 - Optionally ask Stripe support about the uncensored opt-ins.
 - The four open decisions from 09.
