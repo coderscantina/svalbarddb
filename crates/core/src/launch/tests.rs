@@ -189,7 +189,10 @@ fn picks_the_best_fitting_variant_on_the_kit_and_its_first_runner() {
         [
             server,
             "-m".into(),
-            kit.path("models/chat/qwen3.8-4b/q8-0/qwen3.8-4b-q8_0.gguf"),
+            under(
+                &native(&kit.root, "models/chat/qwen3.8-4b/q8-0"),
+                "/qwen3.8-4b-q8_0.gguf"
+            ),
             "--port".into(),
             "8080".into()
         ]
