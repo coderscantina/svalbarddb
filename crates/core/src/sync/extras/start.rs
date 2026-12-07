@@ -74,7 +74,7 @@ pub(super) fn scripts(items: &[Item]) -> Vec<(String, String)> {
                     let text = format!(
                         "@echo off\r\n\
                          rem Starts {id} on {platform}. svalbard sync rewrites this file.\r\n\
-                         \"%~dp0..\\..\\{bin}\" launch --kit \"%~dp0..\\..\" {id}\r\n",
+                         \"%~dp0..\\..\\{bin}\" launch --kit \"%~dp0..\\..\" {id} -- %*\r\n",
                         id = entry.id,
                         platform = platform_name(platform),
                     );
@@ -84,7 +84,7 @@ pub(super) fn scripts(items: &[Item]) -> Vec<(String, String)> {
                         "#!/bin/sh\n\
                          # Starts {id} on {platform}. svalbard sync rewrites this file.\n\
                          kit=\"$(cd \"$(dirname \"$0\")/../..\" && pwd)\"\n\
-                         exec \"$kit/{bin}\" launch --kit \"$kit\" {id}\n",
+                         exec \"$kit/{bin}\" launch --kit \"$kit\" {id} -- \"$@\"\n",
                         id = entry.id,
                         platform = platform_name(platform),
                     );

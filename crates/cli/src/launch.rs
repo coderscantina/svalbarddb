@@ -1,5 +1,6 @@
 //! `svalbard launch`: start an entry of the kit on this machine.
 
+use std::ffi::OsString;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -23,6 +24,9 @@ pub struct Args {
     /// Print what would be unpacked and run, then stop.
     #[arg(long)]
     dry_run: bool,
+    /// More arguments for the runner after `--`, such as the text to speak.
+    #[arg(last = true, value_name = "ARGS")]
+    extra: Vec<OsString>,
 }
 
 pub fn run(args: &Args) -> anyhow::Result<ExitCode> {
@@ -36,7 +40,8 @@ pub fn run(args: &Args) -> anyhow::Result<ExitCode> {
         runner: args.runner.as_deref(),
         host: &host,
     };
-    let launch = launch::resolve(&args.kit, &lock, &catalog, &request, &launch::cache_dir()?)?;
+    let mut launch = launch::resolve(&args.kit, &lock, &catalog, &request, &launch::cache_dir()?)?;
+    launch.command.extend(args.extra.iter().cloned());
 
     if args.dry_run {
         print(&launch);

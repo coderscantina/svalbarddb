@@ -165,7 +165,7 @@ fn a_pro_kit_gets_a_start_page_and_scripts_and_launches_offline() {
         0o111
     );
     assert!(read(&script).contains(&format!(
-        "exec \"$kit/bin/{}/svalbard\" launch --kit \"$kit\" wikipedia-en",
+        "exec \"$kit/bin/{}/svalbard\" launch --kit \"$kit\" wikipedia-en -- \"$@\"",
         host.as_str()
     )));
 
@@ -195,8 +195,16 @@ fn a_pro_kit_gets_a_start_page_and_scripts_and_launches_offline() {
     // The start script runs the kit's own svalbard, and the runner is not unpacked again.
     let unpacked = cache.join(format!("runners/{}/kiwix/2.4.1", host.as_str()));
     std::fs::write(unpacked.join("left-by-test"), "").unwrap();
-    let output = succeeds(Command::new(&script).env("SVALBARD_CACHE_DIR", &cache));
-    assert_eq!(String::from_utf8_lossy(&output.stdout), started);
+    // Arguments to the script reach the runner after the catalog's.
+    let output = succeeds(
+        Command::new(&script)
+            .arg("--verbose")
+            .env("SVALBARD_CACHE_DIR", &cache),
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        started.replace('\n', " --verbose\n")
+    );
     assert!(unpacked.join("left-by-test").exists());
     let second_archive = format!("share/kiwix-tools-3.7.0-{}.tar.gz.txt", host.as_str());
     assert!(unpacked.join(second_archive).exists());

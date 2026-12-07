@@ -85,7 +85,7 @@ sha256 = "<hex>"
 | `{model}` | In a variant's `launch` arguments: that variant's directory on the kit |
 | `{args}` | Only as a whole argument of a build's `launch`: the launched variant's arguments for this runner, or nothing for a tool |
 
-A build without `launch` cannot be launched; `START.html` then shows its files only. Formats for `extract`: `.zip`, `.tar.gz`, `.tgz`, `.tar.bz2`, `.tar.xz`, `.7z`.
+Substituted values are native absolute paths; text around a placeholder is used as written, so `{dir}/bin/x` works on Windows too. `svalbard launch <entry> -- <args>` appends `<args>` to the launch command, and the `start/` scripts forward their own arguments the same way. A build without `launch` cannot be launched; `START.html` then shows its files only. Formats for `extract`: `.zip`, `.tar.gz`, `.tgz`, `.tar.bz2`, `.tar.xz`, `.7z`.
 
 Rules:
 
