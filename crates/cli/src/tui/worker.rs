@@ -146,7 +146,7 @@ impl Worker {
                             )
                         })
                         .map(|entitlement| entitlement.device_label)
-                        .map_err(|error| super::license::error_text(&key, error));
+                        .map_err(|error| super::license::error_text(&key, &api, error));
                     let _ = tx.send(Msg::Activated(result));
                 });
             }

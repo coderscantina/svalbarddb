@@ -15,6 +15,7 @@ use super::app::App;
 use super::review::quote;
 use super::ui::{accent, bad, checkbox, dim, field, good, selected};
 use super::worker::Task;
+use crate::license::device_limit_message;
 
 #[derive(Default)]
 pub struct State {
@@ -47,13 +48,9 @@ impl State {
 }
 
 /// An activation error worded as `svalbard activate` words it.
-pub fn error_text(key: &LicenseKey, error: Error) -> String {
+pub fn error_text(key: &LicenseKey, api: &str, error: Error) -> String {
     match error {
-        Error::DeviceLimit { active_devices } => format!(
-            "{key} is active on {} devices: {}.\nRun `svalbard deactivate` on one of them, then activate again.",
-            active_devices.len(),
-            active_devices.join(", ")
-        ),
+        Error::DeviceLimit { devices } => device_limit_message(key, &devices, api),
         error => error.to_string(),
     }
 }

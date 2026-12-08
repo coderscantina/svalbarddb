@@ -7,7 +7,7 @@ use reqwest::blocking::{Client, Response};
 use serde::{Deserialize, Serialize};
 use svalbard_schema::{LicenseKey, Timestamp, TokenFile};
 
-use super::Error;
+use super::{ActiveDevices, Device, Error};
 
 /// The production licensing API.
 pub const DEFAULT_API_URL: &str = "https://api.svalbarddb.com/v1";
@@ -45,13 +45,14 @@ pub struct CatalogUrl {
     pub expires_at: Timestamp,
 }
 
-/// `{ "error", "message" }`, plus `active_devices` on `409 device_limit`.
+/// `{ "error", "message" }`, plus `active_devices` and `devices` on `409 device_limit`.
 #[derive(Deserialize)]
 struct ErrorBody {
     error: String,
     message: String,
     #[serde(default)]
     active_devices: Vec<String>,
+    devices: Option<Vec<Device>>,
 }
 
 impl Api {
@@ -86,7 +87,7 @@ impl Api {
         Ok(response.json()?)
     }
 
-    /// `POST /deactivate`: frees the device's slot. Succeeds for a device that is not active.
+    /// `POST /deactivate`: frees the slot of any device of the key. Succeeds for a device that is not active.
     pub fn deactivate(&self, key: &LicenseKey, device_id: &str) -> Result<(), Error> {
         let body = DeactivateBody {
             key: key.to_string(),
@@ -122,7 +123,10 @@ fn api_error(response: Response) -> Error {
     let status = response.status().as_u16();
     match response.json::<ErrorBody>() {
         Ok(body) if body.error == "device_limit" => Error::DeviceLimit {
-            active_devices: body.active_devices,
+            devices: body.devices.map_or_else(
+                || ActiveDevices::Labels(body.active_devices),
+                ActiveDevices::Listed,
+            ),
         },
         Ok(body) => Error::Api {
             status,

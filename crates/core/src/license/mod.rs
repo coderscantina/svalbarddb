@@ -28,8 +28,8 @@ pub enum Error {
         code: String,
         message: String,
     },
-    #[error("this license is active on {} devices: {}", active_devices.len(), active_devices.join(", "))]
-    DeviceLimit { active_devices: Vec<String> },
+    #[error("this license is active on {} devices: {}", devices.labels().len(), devices.labels().join(", "))]
+    DeviceLimit { devices: ActiveDevices },
     #[error("cannot reach the licensing API: {0}")]
     Http(#[from] reqwest::Error),
     #[error("{}: {source}", path.display())]
@@ -47,6 +47,38 @@ pub enum Error {
     NotActivated,
     #[error("cannot find the config dir: set SVALBARD_CONFIG_DIR")]
     NoConfigDir,
+}
+
+/// The devices holding a key's slots, as `409 device_limit` reports them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ActiveDevices {
+    Listed(Vec<Device>),
+    /// An API that does not send `devices` yet names only the labels.
+    Labels(Vec<String>),
+}
+
+impl ActiveDevices {
+    pub fn labels(&self) -> Vec<&str> {
+        match self {
+            Self::Listed(devices) => devices.iter().map(|device| device.label.as_str()).collect(),
+            Self::Labels(labels) => labels.iter().map(String::as_str).collect(),
+        }
+    }
+}
+
+/// One active device of a key.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct Device {
+    pub device_id: String,
+    pub label: String,
+    pub activated_at: Timestamp,
+}
+
+/// Which device [`deactivate`] freed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Freed {
+    ThisDevice,
+    OtherDevice,
 }
 
 /// What a machine with this config dir and kit may use.
@@ -134,17 +166,22 @@ pub fn activate(
     Ok(entitlement)
 }
 
-/// Frees this device's slot and removes its tokens. `key` defaults to the activated key. A
-/// kit token is removed only when it was issued to this device.
+/// Frees a device's slot: `device`, or this machine's when `None`. `key` defaults to the
+/// activated key. The kit token is removed only when it was issued to the freed device, and
+/// this machine's token and key only when the freed device is this one.
 pub fn deactivate(
     api: &Api,
     config_dir: &Path,
     kit: Option<&Path>,
     key: Option<&LicenseKey>,
-) -> Result<(), Error> {
+    device: Option<&str>,
+) -> Result<Freed, Error> {
     let license_path = config_dir.join(LICENSE_FILE);
     let mut local: LocalLicense = read_json(&license_path)?.unwrap_or_default();
-    let device_id = local.device_id.clone().ok_or(Error::NotActivated)?;
+    let device_id = device
+        .map(|id| id.trim().to_ascii_lowercase())
+        .or_else(|| local.device_id.clone())
+        .ok_or(Error::NotActivated)?;
     let key = match key {
         Some(key) => *key,
         None => {
@@ -161,9 +198,13 @@ pub fn deactivate(
             remove(&path)?;
         }
     }
+    if local.device_id.as_ref() != Some(&device_id) {
+        return Ok(Freed::OtherDevice);
+    }
     remove(&config_dir.join(TOKEN_FILE))?;
     local.key = None;
-    write_json(&license_path, &local)
+    write_json(&license_path, &local)?;
+    Ok(Freed::ThisDevice)
 }
 
 /// Pro access from the config dir's token or the kit's, verified offline at `now`. The catalog,
