@@ -38,7 +38,11 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
         report.extra.len(),
     );
     if !report.is_valid() {
-        bail!("the kit does not match its lock, run `svalbard sync` to repair it");
+        let marked = verify::mark_for_repair(&args.kit, &report)?;
+        bail!(
+            "the kit does not match its lock: {marked} files marked for repair, \
+             run `svalbard sync` to download them again"
+        );
     }
     Ok(())
 }

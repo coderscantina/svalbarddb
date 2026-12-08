@@ -98,6 +98,37 @@ pub fn verify(
     Ok(report)
 }
 
+/// Marks the missing and corrupt files of `report` as pending in the kit's lock, so the next
+/// `svalbard sync` downloads them again. Only files the lock records as present are marked:
+/// kept files may no longer be in the catalog, and an unsafe path is never downloaded.
+/// Returns how many files it marked.
+pub fn mark_for_repair(kit: &Path, report: &Report) -> Result<usize, LockError> {
+    let bad: HashSet<&str> = report
+        .missing
+        .iter()
+        .map(String::as_str)
+        .chain(
+            report
+                .corrupt
+                .iter()
+                .filter(|(_, corruption)| *corruption != Corruption::UnsafePath)
+                .map(|(path, _)| path.as_str()),
+        )
+        .collect();
+    let mut lock = sync::read_lock(kit)?;
+    let mut marked = 0;
+    for file in &mut lock.files {
+        if file.status == FileStatus::Present && bad.contains(file.path.as_str()) {
+            file.status = FileStatus::Pending;
+            marked += 1;
+        }
+    }
+    if marked > 0 {
+        sync::write_lock(kit, &lock)?;
+    }
+    Ok(marked)
+}
+
 fn check(path: &Path, file: &LockedFile, buffer: &mut [u8]) -> Outcome {
     let mut handle = match std::fs::File::open(path) {
         Ok(handle) => handle,

@@ -323,8 +323,13 @@ async fn check_update(request: UpdateRequest) -> anyhow::Result<Box<Checked>> {
     }))
 }
 
+/// Verifies the kit and marks missing and corrupt files for repair, so a sync fixes them.
 fn verify_kit(kit: &Path) -> Result<verify::Report, String> {
-    verify::verify(kit, |_, _| {}).map_err(|error| error.to_string())
+    let report = verify::verify(kit, |_, _| {}).map_err(|error| error.to_string())?;
+    if !report.is_valid() {
+        verify::mark_for_repair(kit, &report).map_err(|error| error.to_string())?;
+    }
+    Ok(report)
 }
 
 fn http_client() -> anyhow::Result<reqwest::Client> {

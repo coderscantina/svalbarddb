@@ -243,7 +243,7 @@ pub fn render(app: &App, frame: &mut Frame, area: Rect) {
             } else {
                 lines.push(Line::styled(summary, bad()));
                 lines.push(Line::styled(
-                    "The kit does not match its lock, run `svalbard sync` to repair it.",
+                    "The kit does not match its lock. Bad files are marked for repair: sync the kit to download them again.",
                     bad(),
                 ));
             }

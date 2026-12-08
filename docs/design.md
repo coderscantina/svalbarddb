@@ -262,7 +262,7 @@ New in core, additive:
 10. **`kits::known` / `remember` / `forget`**: the list of known kits in the config dir that the [briefing](technical-briefing.md#data-and-compatibility) promises and no code writes yet. Path, kit id and drive name per kit.
 11. **`launch::startable(kit, lock, catalog, host)`**: the entries that start on this host with their runner, variant and whether the runner opens a web UI. `OnKit::start` does most of it and is `pub(crate)`.
 12. **`sync::Event::Bytes` with the path** (or a per-file progress event), so "Now" can show each download's bytes. Today the count is across all downloads.
-13. **`verify::mark_for_repair`**: set missing and corrupt files back to `pending`, so "Repair" (and `svalbard sync`) fetch them again. As far as I read `sync::sync`, it downloads only `pending` files and `verify` never writes the lock, so the hint "run `svalbard sync` to repair it" in the CLI and TUI does not repair a missing or corrupt present file. Worth a test before anyone relies on it.
+13. **`verify::mark_for_repair`**: done on 2026-12-08. It sets missing and corrupt present files back to `pending`, so "Repair" (and `svalbard sync`) fetch them again. `svalbard verify` and the TUI call it after a failed check.
 14. **`verify::last_run`**: the time and result of the last verify, kept under `.svalbard/` on the kit, for "Checked 3 days ago".
 15. **`Diff::by_entry`** for added and changed files, as `kept_by_entry` does for kept ones.
 16. **`host::keep_awake`**: a guard that holds off idle sleep while a sync or verify runs (IOPMAssertion on macOS, `SetThreadExecutionState` on Windows, `systemd-inhibit` or the portal on Linux). The CLI wants it too.
