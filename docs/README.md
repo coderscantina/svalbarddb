@@ -12,7 +12,8 @@ SvalbardDB is a Rust CLI and TUI (`svalbard`) that plans, downloads, verifies an
 6. [Release manifest contract](contracts/release.md): the signed manifest self-update reads.
 7. [Milestone index](milestones/README.md): dependency order, parallel work, briefs.
 8. [Development workflow](development-workflow.md): ownership, shared interfaces, completion evidence.
-9. [Decisions](decisions/): the records behind the briefing. Read the ones your milestone links.
+9. [App design](design.md): screens, visual rules and core requests for the gpui app. Read it for milestone 12.
+10. [Decisions](decisions/): the records behind the briefing. Read the ones your milestone links.
 
 ## Requirements that drive the design
 
