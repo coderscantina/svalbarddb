@@ -8,10 +8,11 @@ use ratatui::widgets::{Paragraph, Wrap};
 
 use super::app::{App, Screen};
 use super::sync;
-use super::ui::{accent, bold, dim, heading, warn};
+use super::ui::{accent, bold, dim, heading};
 use super::worker::Task;
 use crate::host::kebab_name;
 use crate::plan::bytes_text;
+use svalbard_core::license::DEFAULT_API_URL;
 use svalbard_schema::Tier;
 
 #[derive(Default)]
@@ -55,7 +56,19 @@ impl App {
         let Some(resolved) = &self.storage.resolved else {
             return Vec::new();
         };
-        let url = self.config.catalog_url.as_str();
+        // The Pro catalog the API handed out has no fixed URL: `plan` and `sync` ask for it
+        // themselves. Anything else is named, so a license on this machine changes nothing.
+        let pro_from_api = !self.catalog_url_given()
+            && self
+                .signed()
+                .is_some_and(|signed| signed.catalog.tier == Tier::Pro);
+        let source = if !pro_from_api {
+            vec!["--catalog-url".to_owned(), self.config.catalog_url.clone()]
+        } else if self.config.api != DEFAULT_API_URL {
+            vec!["--api".to_owned(), self.config.api.clone()]
+        } else {
+            Vec::new()
+        };
         let templates: Vec<String> = self
             .chosen_profiles()
             .into_iter()
@@ -82,7 +95,7 @@ impl App {
                 .iter()
                 .map(|selection| selection.entry.clone()),
         );
-        plan.extend(["--catalog-url".into(), url.into()]);
+        plan.extend(source.iter().cloned());
         for template in templates {
             plan.extend(["--template".into(), template]);
         }
@@ -105,16 +118,10 @@ impl App {
         }
         plan.push("--json".into());
         lines.push(format!("{} > plan.json", join(&plan)));
-        lines.push(join(&[
-            "svalbard".into(),
-            "sync".into(),
-            "--kit".into(),
-            kit,
-            "--plan".into(),
-            "plan.json".into(),
-            "--catalog-url".into(),
-            url.into(),
-        ]));
+        let mut sync: Vec<String> = ["svalbard", "sync", "--kit"].map(String::from).into();
+        sync.extend([kit, "--plan".into(), "plan.json".into()]);
+        sync.extend(source);
+        lines.push(join(&sync));
         lines
     }
 }
@@ -205,16 +212,6 @@ pub fn render(app: &App, frame: &mut Frame, area: Rect) {
             Span::styled("  $ ", dim()),
             Span::styled(command, accent()),
         ]));
-    }
-    if app
-        .signed()
-        .is_some_and(|signed| signed.catalog.tier == Tier::Pro)
-        && !app.catalog_url_given()
-    {
-        lines.push(Line::styled(
-            "The plan uses the Pro catalog, whose URL is short-lived. The commands above plan from the free catalog and cannot reproduce Pro entries.",
-            warn(),
-        ));
     }
     lines.push(Line::raw(""));
     lines.push(Line::styled(
