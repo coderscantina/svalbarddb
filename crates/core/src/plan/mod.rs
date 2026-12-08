@@ -170,8 +170,11 @@ pub fn hardware_fits(variant: &HardwareVariant, profile: &HostProfile) -> bool {
         || (variant.min_vram_gb.is_none() && profile.ram_gb >= variant.min_ram_gb)
 }
 
-/// Plans a new kit. Items are placed greedily in selection order: one that does not fit
-/// the space left is reported with suggestions, and the items after it still get their turn.
+/// Plans a new kit. When the whole selection does not fit the drive at its best variants,
+/// library entries step down one variant at a time, a round over all of them in selection
+/// order, until it fits or none can step further. Items are then placed greedily in
+/// selection order: one that does not fit the space left is reported with suggestions, and
+/// the items after it still get their turn.
 pub fn plan(input: &Input) -> Plan {
     let planner = Planner::new(input);
     let budget_bytes = input
@@ -179,16 +182,60 @@ pub fn plan(input: &Input) -> Plan {
         .capacity_bytes
         .saturating_sub(input.storage.reserve_bytes);
     let client_bytes = input.client_build_bytes * planner.platforms.len() as u64;
+    let room = budget_bytes.saturating_sub(client_bytes);
+
+    let mut resolved: Vec<_> = input
+        .selection
+        .iter()
+        .map(|selection| planner.resolve(selection, 0))
+        .collect();
+    let mut demand = Demand::default();
+    for (_, files) in resolved.iter().flatten() {
+        demand.add(files);
+    }
+    let best_bytes = demand.bytes;
+    let mut steps = vec![0; resolved.len()];
+    let mut stepping: Vec<usize> = (0..resolved.len())
+        .filter(|&i| input.selection[i].slot == Slot::Library)
+        .filter(|&i| {
+            resolved[i]
+                .as_ref()
+                .is_ok_and(|(_, files)| !files.is_empty())
+        })
+        .collect();
+    while demand.bytes > room && !stepping.is_empty() {
+        stepping.retain(|&i| {
+            if demand.bytes <= room {
+                return true;
+            }
+            let Ok((picks, files)) = &mut resolved[i] else {
+                return false;
+            };
+            let Ok((smaller_picks, smaller)) = planner.resolve(&input.selection[i], steps[i] + 1)
+            else {
+                return false;
+            };
+            if smaller_picks == *picks {
+                return false;
+            }
+            demand.remove(files);
+            demand.add(&smaller);
+            steps[i] += 1;
+            *picks = smaller_picks;
+            *files = smaller;
+            true
+        });
+    }
 
     let mut kit = Kit {
         files: Vec::new(),
         paths: HashSet::new(),
-        remaining: budget_bytes.saturating_sub(client_bytes),
+        remaining: room,
     };
     let mut items = Vec::with_capacity(input.selection.len());
     let mut wanted: Vec<Vec<LockedFile>> = Vec::with_capacity(input.selection.len());
-    for selection in input.selection {
-        let (picks, files, outcome) = match planner.resolve(selection, Choice::Best) {
+    for (selection, resolved) in input.selection.iter().zip(resolved) {
+        let (picks, files, outcome) = match resolved {
             Err(hidden) => (Vec::new(), Vec::new(), Outcome::Hidden(hidden)),
             Ok((picks, files)) if files.is_empty() => (picks, files, Outcome::NoFit),
             Ok((picks, files)) => {
@@ -215,16 +262,7 @@ pub fn plan(input: &Input) -> Plan {
     let needed_capacity_bytes = items
         .iter()
         .any(|item| matches!(item.outcome, Outcome::TooBig { .. }))
-        .then(|| {
-            let mut seen = HashSet::new();
-            let fitting: u64 = wanted
-                .iter()
-                .flatten()
-                .filter(|file| seen.insert(file.path.as_str()))
-                .map(|file| file.size)
-                .sum();
-            client_bytes + fitting + input.storage.reserve_bytes
-        });
+        .then_some(client_bytes + best_bytes + input.storage.reserve_bytes);
 
     let drops = DropCandidates::new(&items, &wanted);
     let advice: Vec<Vec<Suggestion>> = items
@@ -238,7 +276,7 @@ pub fn plan(input: &Input) -> Plan {
                 return Vec::new();
             };
             let mut suggestions = Vec::new();
-            if let Ok((picks, smaller)) = planner.resolve(&item.selection, Choice::Smallest)
+            if let Ok((picks, smaller)) = planner.resolve(&item.selection, SMALLEST)
                 && picks != item.picks
             {
                 let bytes = kit.added_bytes(&smaller);
@@ -271,13 +309,8 @@ pub fn plan(input: &Input) -> Plan {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Choice {
-    /// The first fitting variant in catalog order.
-    Best,
-    /// The last fitting variant in catalog order.
-    Smallest,
-}
+/// The `step` that [`Planner::resolve`] turns into the smallest fitting variant.
+const SMALLEST: usize = usize::MAX;
 
 struct Planner<'a> {
     input: &'a Input<'a>,
@@ -341,11 +374,13 @@ impl<'a> Planner<'a> {
         .then_some((entry, variant))
     }
 
-    /// The picks and the files a selection needs. Files are empty when nothing fits.
+    /// The picks and the files a selection needs. Files are empty when nothing fits. Each
+    /// profile gets the fitting variant `step` places below the best one in catalog order, or
+    /// the smallest fitting one when fewer fit. Tools ignore `step`.
     fn resolve(
         &self,
         selection: &Selection,
-        choice: Choice,
+        step: usize,
     ) -> Result<(Vec<Pick>, Vec<LockedFile>), Hidden> {
         let entry = *self
             .entries
@@ -370,7 +405,7 @@ impl<'a> Planner<'a> {
                     .profiles
                     .iter()
                     .map(|profile| {
-                        let mut fitting = variants.iter().filter_map(|variant| {
+                        let fitting = variants.iter().filter_map(|variant| {
                             if !hardware_fits(variant, profile) {
                                 return None;
                             }
@@ -380,11 +415,8 @@ impl<'a> Planner<'a> {
                                 .find_map(|id| self.runner(id, profile.platform))
                                 .map(|runner| (variant, runner))
                         });
-                        let found = match choice {
-                            Choice::Best => fitting.next(),
-                            Choice::Smallest => fitting.next_back(),
-                        };
-                        let Some((variant, runner)) = found else {
+                        let Some((variant, runner)) = fitting.take(step.saturating_add(1)).last()
+                        else {
                             return Pick {
                                 profile: profile.id.clone(),
                                 variant: None,
@@ -464,6 +496,36 @@ impl FileSet {
                     sha256: file.sha256.clone(),
                     status: FileStatus::Pending,
                 });
+            }
+        }
+    }
+}
+
+/// The unique bytes a set of items needs, with each file counted once however many use it.
+#[derive(Default)]
+struct Demand {
+    users: HashMap<String, usize>,
+    bytes: u64,
+}
+
+impl Demand {
+    fn add(&mut self, files: &[LockedFile]) {
+        for file in files {
+            let users = self.users.entry(file.path.clone()).or_default();
+            if *users == 0 {
+                self.bytes += file.size;
+            }
+            *users += 1;
+        }
+    }
+
+    fn remove(&mut self, files: &[LockedFile]) {
+        for file in files {
+            if let Some(users) = self.users.get_mut(&file.path) {
+                *users -= 1;
+                if *users == 0 {
+                    self.bytes -= file.size;
+                }
             }
         }
     }

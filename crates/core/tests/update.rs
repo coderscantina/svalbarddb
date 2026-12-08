@@ -246,14 +246,19 @@ async fn kept_files_are_summed_up_per_entry() {
 #[tokio::test]
 async fn kept_files_still_take_their_space_in_the_new_plan() {
     let setup = Setup::new("update-kept-space").await;
-    let wikipedia = update::diff(
-        &selecting(&setup, &[(Slot::Library, "wikipedia-en")]),
-        &setup.catalog,
-        false,
-        0,
-    );
-    let wikipedia_bytes: u64 = wikipedia.lock.files.iter().map(|file| file.size).sum();
-    // A drive that holds Wikipedia but not the chat model next to it.
+    let mut alone = selecting(&setup, &[(Slot::Library, "wikipedia-en")]);
+    let bytes = |lock: &Lock| -> u64 {
+        let diff = update::diff(lock, &setup.catalog, false, 0);
+        diff.lock.files.iter().map(|file| file.size).sum()
+    };
+    // One byte short of nopic, so Wikipedia steps down to mini.
+    alone.storage = Storage {
+        capacity_bytes: bytes(&alone) - 1,
+        reserve_bytes: 0,
+    };
+    let wikipedia_bytes = bytes(&alone);
+    assert!(wikipedia_bytes > 0);
+    // A drive that holds Wikipedia but not the chat model next to it, even at mini.
     let mut lock = selecting(
         &setup,
         &[(Slot::Library, "wikipedia-en"), (Slot::Chat, "qwen3.8-4b")],
