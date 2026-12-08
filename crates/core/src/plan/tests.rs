@@ -35,6 +35,7 @@ fn select(catalog: &Catalog, ids: &[&str]) -> Vec<Selection> {
                 .find(|entry| entry.id == *id)
                 .map_or(Slot::Chat, |entry| entry.slot),
             entry: (*id).to_owned(),
+            variant: None,
         })
         .collect()
 }
@@ -228,6 +229,58 @@ fn library_entries_step_down_only_as_far_as_the_drive_needs() {
 }
 
 #[test]
+fn a_pinned_variant_beats_the_best_fit_and_the_library_step_down() {
+    let catalog = fixture_catalog("free");
+    let profiles: Vec<_> = catalog.profiles.iter().map(profile).collect();
+    let mut selection = select(&catalog, &["wikipedia-en", "qwen3.8-4b"]);
+    selection[0].variant = Some("nopic".to_owned());
+    selection[1].variant = Some("q4-k-m".to_owned());
+    let languages = english();
+    // nopic (262144) with kiwix (4500) and q4-k-m (1100) with llama.cpp (3700), one byte
+    // short: unpinned, wikipedia-en would step down to mini.
+    let input = input(
+        &catalog,
+        &profiles,
+        &selection,
+        &languages,
+        262_144 + 4500 + 1100 + 3700 - 1,
+    );
+    let plan = plan(&input);
+
+    assert_eq!(variants(&plan.items[0]), [Some("nopic"), Some("nopic")]);
+    assert_eq!(variants(&plan.items[1]), [Some("q4-k-m"), Some("q4-k-m")]);
+    assert!(matches!(plan.items[1].outcome, Outcome::TooBig { .. }));
+    assert!(plan.items.iter().all(|item| item.unpinned.is_none()));
+
+    let now: Timestamp = "2026-12-06T12:00:00Z".parse().unwrap();
+    let lock = plan.lock(&input, "kit-1".to_owned(), now, "2026.12.0".to_owned());
+    assert_eq!(lock.selection, selection[..1]);
+}
+
+#[test]
+fn a_pin_that_does_not_fit_falls_back_to_the_best_fit_and_says_why() {
+    let catalog = fixture_catalog("free");
+    let profiles: Vec<_> = catalog.profiles.iter().map(profile).collect();
+    let mut selection = select(&catalog, &["qwen3.8-27b", "qwen3.8-4b"]);
+    // Q4 needs 20 GB VRAM, which the RTX lacks. q2 is not in the catalog.
+    selection[0].variant = Some("q4-k-m".to_owned());
+    selection[1].variant = Some("q2-k".to_owned());
+    let languages = english();
+    let plan = plan(&input(
+        &catalog, &profiles, &selection, &languages, 10_000_000,
+    ));
+
+    assert!(plan.is_complete());
+    assert_eq!(variants(&plan.items[0]), [Some("q4-k-m"), Some("q3-k-m")]);
+    assert_eq!(
+        plan.items[0].unpinned,
+        Some(Unpinned::NoFit(vec!["rtx-16-32".to_owned()]))
+    );
+    assert_eq!(variants(&plan.items[1]), [Some("q8-0"), Some("q8-0")]);
+    assert_eq!(plan.items[1].unpinned, Some(Unpinned::Gone));
+}
+
+#[test]
 fn new_plans_hide_deprecated_vanished_locked_and_foreign_entries() {
     let catalog = fixture_catalog("pro");
     let profiles: Vec<_> = catalog.profiles.iter().map(profile).collect();
@@ -245,6 +298,7 @@ fn new_plans_hide_deprecated_vanished_locked_and_foreign_entries() {
     selection.push(Selection {
         slot: Slot::Image,
         entry: "qwen3.8-4b".to_owned(),
+        variant: None,
     });
     let languages = english();
     let hidden = |pro| {
@@ -406,6 +460,7 @@ fn plans_the_generated_large_catalog_with_three_profiles_quickly() {
         .map(|entry| Selection {
             slot: entry.slot,
             entry: entry.id.clone(),
+            variant: None,
         })
         .collect();
     let languages = english();

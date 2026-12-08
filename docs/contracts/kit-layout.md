@@ -47,7 +47,10 @@ A profile describes one machine the kit should serve.
   "storage": { "capacity_bytes": 1000000000000, "reserve_bytes": 20000000000 },
   "profiles": [ { "...": "host profile" } ],
   "languages": ["de", "en"],
-  "selection": [ { "slot": "chat", "entry": "qwen3.8-27b" } ],
+  "selection": [
+    { "slot": "chat", "entry": "qwen3.8-27b" },
+    { "slot": "library", "entry": "wikipedia-en", "variant": "nopic" }
+  ],
   "files": [
     { "path": "models/chat/qwen3.8-27b/q4-k-m/model-q4_k_m.gguf",
       "entry": "qwen3.8-27b", "variant": "q4-k-m",
@@ -58,6 +61,7 @@ A profile describes one machine the kit should serve.
 ```
 
 - `selection` is what the user asked for. `files` is what the planner resolved. Update re-resolves `selection` against the new catalog.
+- A selection's optional `variant` pins that variant. The planner uses it on every profile it fits and the best fitting variant on the others, and a pinned library entry does not step down on a small drive. Update keeps the pin. Absent means no pin.
 - `status` is `present`, `kept` (vanished or deprecated upstream, retained) or `pending` (planned, not yet downloaded).
 - The lock is written atomically (temp file plus rename) after each completed file, so an interrupted sync resumes from it.
 - Files not in the lock are left alone. `svalbard` never deletes a `present` or `kept` file unless the user runs an explicit prune.

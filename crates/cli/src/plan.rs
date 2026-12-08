@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, bail};
 use svalbard_core::host::{self, Overrides};
 use svalbard_core::license::{self, Access};
-use svalbard_core::plan::{self, Hidden, Input, Item, Outcome, Pick, Plan, Suggestion};
+use svalbard_core::plan::{self, Hidden, Input, Item, Outcome, Pick, Plan, Suggestion, Unpinned};
 use svalbard_core::{storage, trust};
 use svalbard_schema::{Catalog, HostProfile, Platform, Selection, Slot, Storage, Timestamp};
 
@@ -16,7 +16,8 @@ use crate::host::{kebab, kebab_name, read_catalog};
 #[command(group = clap::ArgGroup::new("drive").required(true))]
 #[command(group = clap::ArgGroup::new("source").required(true))]
 pub struct Args {
-    /// Catalog entry ids to put on the kit.
+    /// Catalog entry ids to put on the kit. `ENTRY:VARIANT` pins a variant: profiles it fits
+    /// get it, the others their best fitting one.
     #[arg(required = true, value_name = "ENTRY")]
     entries: Vec<String>,
     /// Signed catalog JSON with its `.sig` next to it, such as a kit's
@@ -67,15 +68,25 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
     let selection = args
         .entries
         .iter()
-        .map(|id| {
+        .map(|arg| {
+            let (id, variant) = match arg.split_once(':') {
+                Some((id, variant)) => (id, Some(variant)),
+                None => (arg.as_str(), None),
+            };
             let entry = catalog
                 .entries
                 .iter()
-                .find(|entry| &entry.id == id)
+                .find(|entry| entry.id == id)
                 .with_context(|| format!("no entry `{id}` in {source}"))?;
+            if let Some(variant) = variant
+                && !entry.variants.contains(variant)
+            {
+                bail!("no variant `{variant}` of `{id}` in {source}");
+            }
             Ok(Selection {
                 slot: entry.slot,
-                entry: id.clone(),
+                entry: id.to_owned(),
+                variant: variant.map(str::to_owned),
             })
         })
         .collect::<anyhow::Result<Vec<_>>>()?;
@@ -382,6 +393,15 @@ pub(crate) fn problems(plan: &Plan) -> Vec<String> {
         ));
     }
 
+    let unpinned: Vec<String> = plan.items.iter().filter_map(unpinned_text).collect();
+    if !unpinned.is_empty() {
+        if !lines.is_empty() {
+            lines.push(String::new());
+        }
+        lines.push("Pinned variant not used".to_owned());
+        lines.extend(unpinned.iter().map(|line| format!("  {line}")));
+    }
+
     let left_out: Vec<String> = plan
         .items
         .iter()
@@ -441,6 +461,19 @@ pub(crate) fn item_problems(item: &Item) -> Vec<String> {
         }
     };
     vec![format!("  {}: {reason}", name(&item.selection))]
+}
+
+/// Which profiles do not get the item's pinned variant, and why.
+pub(crate) fn unpinned_text(item: &Item) -> Option<String> {
+    let pin = item.selection.variant.as_deref()?;
+    let entry = &item.selection.entry;
+    Some(match item.unpinned.as_ref()? {
+        Unpinned::Gone => format!("{entry}: {pin} is no longer in the catalog, using the best fit"),
+        Unpinned::NoFit(profiles) => format!(
+            "{entry}: {pin} does not fit {}, using the best fit there",
+            profiles.join(", ")
+        ),
+    })
 }
 
 pub(crate) fn hidden_text(hidden: Hidden) -> String {

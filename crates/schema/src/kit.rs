@@ -59,6 +59,10 @@ pub struct Storage {
 pub struct Selection {
     pub slot: Slot,
     pub entry: String,
+    /// A variant the user pinned. The planner uses it on every profile it fits and the best
+    /// fitting variant elsewhere. Absent when unset, so older releases read the lock.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub variant: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

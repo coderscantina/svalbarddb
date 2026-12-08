@@ -32,6 +32,7 @@ fn selecting(setup: &Setup, entries: &[(Slot, &str)]) -> Lock {
         .map(|(slot, entry)| Selection {
             slot: *slot,
             entry: (*entry).into(),
+            variant: None,
         })
         .collect();
     lock
@@ -296,4 +297,23 @@ async fn kept_files_still_take_their_space_in_the_new_plan() {
     );
     assert!(diff.added.is_empty(), "{:?}", diff.added);
     assert_eq!(diff.lock.storage, lock.storage);
+}
+
+#[tokio::test]
+async fn an_update_keeps_a_pinned_variant() {
+    let setup = Setup::new("update-pin").await;
+    let mut old = selecting(&setup, &[(Slot::Library, "wikipedia-en")]);
+    old.selection[0].variant = Some("mini".into());
+
+    let diff = update::diff(&old, &setup.catalog, false, 0);
+
+    assert_eq!(diff.lock.selection, old.selection);
+    let library: Vec<&str> = diff
+        .lock
+        .files
+        .iter()
+        .filter(|file| file.entry == "wikipedia-en")
+        .map(|file| file.variant.as_str())
+        .collect();
+    assert_eq!(library, ["mini"]);
 }

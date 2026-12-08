@@ -80,7 +80,10 @@ impl App {
             self.slots
                 .selected
                 .iter()
-                .map(|selection| selection.entry.clone()),
+                .map(|selection| match &selection.variant {
+                    Some(variant) => format!("{}:{variant}", selection.entry),
+                    None => selection.entry.clone(),
+                }),
         );
         plan.extend(["--catalog-url".into(), url.into()]);
         for template in templates {

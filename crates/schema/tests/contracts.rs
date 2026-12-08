@@ -121,7 +121,7 @@ fn unknown_fields_are_ignored() {
         serde_json::from_value::<Catalog>(with_extra(catalog, pointer)).expect(pointer);
     }
     let lock = include_str!("data/lock.json");
-    for pointer in ["", "/files/0", "/profiles/0", "/client"] {
+    for pointer in ["", "/selection/0", "/files/0", "/profiles/0", "/client"] {
         serde_json::from_value::<Lock>(with_extra(lock, pointer)).expect(pointer);
     }
     serde_json::from_value::<Entitlement>(with_extra(include_str!("data/entitlement.json"), ""))
