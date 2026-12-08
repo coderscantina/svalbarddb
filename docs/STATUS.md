@@ -27,13 +27,14 @@ None.
 
 ## Waiting on Mike
 
-- Add the `open` URLs to the cloud catalog's five web runners (llama-cpp 8080, kiwix 8090, versatiles 8091, whisper-cpp 8092, audio-cpp 8093) once the cloud pin moves to a public commit with the field; deploy the licensing stack (delayed payments, `metadata.product` check, device ids), after the webhook secret is set.
+- Push `main`: the gpui design draft ([docs/design.md](design.md), merged locally as e6422b5) has 8 open questions with recommendations. Decide whether to fix the repair bug: `svalbard verify` never marks bad files pending, so `svalbard sync` does not repair them (crates/core/src/sync/mod.rs skips non-pending files).
+- Deploy the licensing stack (delayed payments, `metadata.product` check, device ids) after the webhook secret is set. The cloud catalog's five web runners carry their `open` URLs since 2026-12-08.
 - Run `svalbard host` on a Windows or Linux machine with a discrete GPU as the second M02 reference host.
 - Production keys (key id `2026-1`) are in Secrets Manager and Bitwarden; delete the copies left in the macOS login Keychain when ready.
 - First real release (10): the Developer ID secrets and `CLOUD_DISPATCH_TOKEN` on this repo, one manual test release on all four platforms, then `Formula/svalbard.rb` in `coderscantina/homebrew-tap`. See [docs/operations/release.md](operations/release.md).
 - Drives (10): a fulfillment Pro key for the flashing Mac, `scripts/stripe-products.sh test` then `live` in the cloud repo, the Austrian registration in Stripe Tax. Then flash one real drive with [the runbook](operations/drive-fulfillment.md).
 - Stripe webhook endpoint and SES sender for 08; the cloud repo's `docs/STATUS.md` lists the steps.
-- 09: dispatch `catalog publish` with `stage=production` after pushing; run each reference profile offline for the `tested_profiles` evidence.
+- 09: the seed catalog is live as revision 2026.12.08.4 (published 2026-12-08); run each reference profile offline for the `tested_profiles` evidence.
 - Release gate (11): the first real release, the Stripe async payment events on the live endpoint, and [the run script](operations/release-gate.md) with a real Pro purchase, a 1 TB drive and both reference hosts.
 - Open decision: store a file once per sha256 on the kit (about 17 GB saved on the 1 TB gate kit). It changes the kit layout contract in a way that is not additive, so it needs Mike's call.
 
