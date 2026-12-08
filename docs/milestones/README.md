@@ -63,7 +63,6 @@ The release-blocker review and the fixes are in the [11 evidence](../../evidence
 - Release builds made with the `test-key` feature trust the public fixture key. Only the manual test release uses it, and `scripts/release-build.sh` refuses it on a tag (10).
 - `scripts/stripe-products.sh` and the cloud `release-publish.sh` need bash 4.4 or newer, not macOS `/bin/bash` 3.2 (10).
 - The planner and sync store a file once per entry and platform even when it is the same file: the ISOs per platform, the Qwen 3 text encoder in Flux and Z-Image, the Ghidra zip. About 17 GB extra on the 1 TB gate kit (11).
-- Release blocker (11), prebuilt drives only: copyleft binaries (Git for Windows, Ventoy, the ISOs, Kiwix, ComfyUI, espeak-ng data in Kokoro, Temurin, Ghidra's GPL parts) need the source or a written offer with commercial copies. Mike's call; recommendation in the 11 evidence.
 - `svalbard launch` has run on macOS only; the Windows `.cmd` scripts, Windows paths and every Windows and Linux runner build are checked by archive listing, not by a run (11).
 - Handy, and the Node, Python, Rust and Git installers on macOS and Windows, need manual steps after `svalbard launch` opens them; web UIs need the browser opened by hand (11).
 - Kokoro ships espeak-ng data that sherpa-onnx 2.0.3 no longer reads; dropping it removes a GPL component (11).

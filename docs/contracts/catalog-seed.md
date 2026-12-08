@@ -10,7 +10,7 @@ Picks are written as intent, not as pinned files. Several names come from the au
 - Every runner is pinned to an exact version per OS and arch, with its installer kept on the drive. No runner may update itself or call a cloud model. Ollama is excluded for that reason.
 - Never put an entry on a prebuilt drive or in the free tier unless its license allows redistribution. An entry whose license bars commercial use is labeled personal use only.
 - No mirror. When an upstream file vanishes, the catalog flags it and kits keep their local copy.
-- Uncensored picks are opt-in, Pro only and downloaded from upstream only. Whether they are listed at all is still an [open decision](../milestones/README.md#open-decisions).
+- Uncensored picks are opt-in, Pro only and downloaded from upstream only. They stay listed (settled 2026-12-07), and `svalbard plan --redistributable-only` refuses them ([0015](../decisions/0015-third-party-licenses-on-drives.md)).
 
 ## Profile tiers
 
