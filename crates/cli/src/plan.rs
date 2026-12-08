@@ -4,28 +4,33 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, bail};
 use svalbard_core::host::{self, Overrides};
-use svalbard_core::license::{self, Access};
+use svalbard_core::license::{self, Access, DEFAULT_API_URL};
 use svalbard_core::plan::{self, Hidden, Input, Item, Outcome, Pick, Plan, Suggestion};
-use svalbard_core::{storage, trust};
-use svalbard_schema::{Catalog, HostProfile, Platform, Selection, Slot, Storage, Timestamp};
+use svalbard_core::{catalog, storage, trust, update};
+use svalbard_schema::{Catalog, HostProfile, Platform, Selection, Slot, Storage, Tier, Timestamp};
 
 use crate::host::{kebab, kebab_name, read_catalog};
+use crate::sync::reqwest_client;
 
 /// Plan a kit: pick a variant per profile for each entry and check that it fits the drive.
 #[derive(clap::Args)]
 #[command(group = clap::ArgGroup::new("drive").required(true))]
-#[command(group = clap::ArgGroup::new("source").required(true))]
 pub struct Args {
     /// Catalog entry ids to put on the kit.
     #[arg(required = true, value_name = "ENTRY")]
     entries: Vec<String>,
     /// Signed catalog JSON with its `.sig` next to it, such as a kit's
     /// `.svalbard/catalog-free.json`.
-    #[arg(long, value_name = "FILE", group = "source")]
+    #[arg(long, value_name = "FILE", conflicts_with = "catalog_url")]
     catalog: Option<PathBuf>,
-    /// Signed catalog to download and verify instead of reading one from disk.
-    #[arg(long, value_name = "URL", group = "source")]
+    /// Signed catalog to download and verify. Without this or `--catalog`: the free
+    /// catalog, or with a Pro license on this machine or `--target` the Pro catalog the
+    /// licensing API hands out.
+    #[arg(long, value_name = "URL")]
     catalog_url: Option<String>,
+    /// Licensing API base URL.
+    #[arg(long, value_name = "URL", default_value = DEFAULT_API_URL)]
+    api: String,
     /// Host profile JSON, as `svalbard host --json` writes it. Repeatable.
     #[arg(long, value_name = "FILE")]
     profile: Vec<PathBuf>,
@@ -58,11 +63,7 @@ pub struct Args {
 }
 
 pub fn run(args: &Args) -> anyhow::Result<()> {
-    let (catalog, source) = match (&args.catalog, &args.catalog_url) {
-        (Some(path), _) => (read_catalog(path)?, path.display().to_string()),
-        (None, Some(url)) => (fetch_catalog(url)?, url.clone()),
-        (None, None) => unreachable!("clap requires --catalog or --catalog-url"),
-    };
+    let (catalog, source) = load_catalog(args)?;
     let profiles = profiles(args, &catalog)?;
     let selection = args
         .entries
@@ -155,6 +156,35 @@ fn refuse_non_redistributable(plan: &Plan, catalog: &Catalog) -> anyhow::Result<
     )
 }
 
+/// The catalog to plan from, and its name for error messages.
+fn load_catalog(args: &Args) -> anyhow::Result<(Catalog, String)> {
+    if let Some(path) = &args.catalog {
+        return Ok((read_catalog(path)?, path.display().to_string()));
+    }
+    let runtime = tokio::runtime::Runtime::new().context("starting the async runtime")?;
+    let client = reqwest_client()?;
+    if let Some(url) = &args.catalog_url {
+        let signed = runtime.block_on(catalog::fetch(&client, url))?;
+        return Ok((signed.catalog, url.clone()));
+    }
+    let config_dir = license::config_dir()?;
+    let target = args.target.as_deref();
+    let token = license::pro_token(&config_dir, target, &trust::key_ring(), Timestamp::now())?;
+    let (tier, name) = match token {
+        Some(_) => (Tier::Pro, "the Pro catalog"),
+        None => (Tier::Free, "the free catalog"),
+    };
+    let source = update::Source {
+        catalog_url: None,
+        api_url: &args.api,
+        config_dir: &config_dir,
+    };
+    // Without a target there is no kit, only this machine's entitlement.
+    let kit = target.unwrap_or(&config_dir);
+    let signed = runtime.block_on(update::fetch_catalog(&client, kit, tier, &source))?;
+    Ok((signed.catalog, name.to_owned()))
+}
+
 fn profiles(args: &Args, catalog: &Catalog) -> anyhow::Result<Vec<HostProfile>> {
     let mut profiles = args
         .profile
@@ -191,18 +221,6 @@ pub(crate) fn shared_id(profiles: &[HostProfile]) -> Option<&str> {
             .any(|other| other.id == profile.id)
             .then_some(profile.id.as_str())
     })
-}
-
-fn fetch_catalog(url: &str) -> anyhow::Result<Catalog> {
-    let runtime = tokio::runtime::Runtime::new().context("starting the async runtime")?;
-    let client = reqwest::Client::builder()
-        .connect_timeout(std::time::Duration::from_secs(20))
-        .timeout(std::time::Duration::from_secs(60))
-        .build()
-        .context("building the HTTP client")?;
-    Ok(runtime
-        .block_on(svalbard_core::catalog::fetch(&client, url))?
-        .catalog)
 }
 
 /// Whether the entitlement in `config` or on the kit unlocks Pro entries.
