@@ -69,6 +69,7 @@ fn synced_kit(
                 .unwrap()
                 .slot,
             entry: (*id).to_owned(),
+            variant: None,
         })
         .collect();
     let languages = vec!["en".to_owned()];

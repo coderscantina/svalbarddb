@@ -160,6 +160,14 @@ impl Variants {
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }
+
+    /// Whether a variant has this id.
+    pub fn contains(&self, id: &str) -> bool {
+        match self {
+            Variants::Hardware(variants) => variants.iter().any(|variant| variant.id == id),
+            Variants::Platform(variants) => variants.iter().any(|variant| variant.id == id),
+        }
+    }
 }
 
 /// A model, library or other loadable variant with the hardware it needs.

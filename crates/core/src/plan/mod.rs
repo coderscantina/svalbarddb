@@ -106,6 +106,18 @@ pub struct Item {
     /// One per profile, in profile order. Empty when the entry is [`Outcome::Hidden`].
     pub picks: Vec<Pick>,
     pub outcome: Outcome,
+    /// Why the selection's pinned variant is not used everywhere. `None` without a pin or
+    /// when every profile gets it.
+    pub unpinned: Option<Unpinned>,
+}
+
+/// Why a pinned variant gave way to the best fitting one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Unpinned {
+    /// The catalog no longer has the variant.
+    Gone,
+    /// The variant does not fit these profiles, in profile order.
+    NoFit(Vec<String>),
 }
 
 /// The variant one profile gets.
@@ -170,8 +182,9 @@ pub fn hardware_fits(variant: &HardwareVariant, profile: &HostProfile) -> bool {
         || (variant.min_vram_gb.is_none() && profile.ram_gb >= variant.min_ram_gb)
 }
 
-/// Plans a new kit. When the whole selection does not fit the drive at its best variants,
-/// library entries step down one variant at a time, a round over all of them in selection
+/// Plans a new kit. A selection's pinned variant goes to every profile it fits. When the
+/// whole selection does not fit the drive at its best variants, library entries step down
+/// on their unpinned profiles one variant at a time, a round over all of them in selection
 /// order, until it fits or none can step further. Items are then placed greedily in
 /// selection order: one that does not fit the space left is reported with suggestions, and
 /// the items after it still get their turn.
@@ -235,6 +248,10 @@ pub fn plan(input: &Input) -> Plan {
     let mut items = Vec::with_capacity(input.selection.len());
     let mut wanted: Vec<Vec<LockedFile>> = Vec::with_capacity(input.selection.len());
     for (selection, resolved) in input.selection.iter().zip(resolved) {
+        let unpinned = resolved
+            .as_ref()
+            .ok()
+            .and_then(|(picks, _)| planner.unpinned(selection, picks));
         let (picks, files, outcome) = match resolved {
             Err(hidden) => (Vec::new(), Vec::new(), Outcome::Hidden(hidden)),
             Ok((picks, files)) if files.is_empty() => (picks, files, Outcome::NoFit),
@@ -247,6 +264,7 @@ pub fn plan(input: &Input) -> Plan {
             selection: selection.clone(),
             picks,
             outcome,
+            unpinned,
         });
         wanted.push(files);
     }
@@ -276,7 +294,11 @@ pub fn plan(input: &Input) -> Plan {
                 return Vec::new();
             };
             let mut suggestions = Vec::new();
-            if let Ok((picks, smaller)) = planner.resolve(&item.selection, SMALLEST)
+            let unpinned = Selection {
+                variant: None,
+                ..item.selection.clone()
+            };
+            if let Ok((picks, smaller)) = planner.resolve(&unpinned, SMALLEST)
                 && picks != item.picks
             {
                 let bytes = kit.added_bytes(&smaller);
@@ -375,8 +397,9 @@ impl<'a> Planner<'a> {
     }
 
     /// The picks and the files a selection needs. Files are empty when nothing fits. Each
-    /// profile gets the fitting variant `step` places below the best one in catalog order, or
-    /// the smallest fitting one when fewer fit. Tools ignore `step`.
+    /// profile gets the pinned variant if it fits, or else the fitting variant `step` places
+    /// below the best one in catalog order, or the smallest fitting one when fewer fit. Tools
+    /// take the pinned variant if the catalog has it and ignore `step`.
     fn resolve(
         &self,
         selection: &Selection,
@@ -405,17 +428,24 @@ impl<'a> Planner<'a> {
                     .profiles
                     .iter()
                     .map(|profile| {
-                        let fitting = variants.iter().filter_map(|variant| {
-                            if !hardware_fits(variant, profile) {
-                                return None;
-                            }
-                            variant
-                                .runners
-                                .iter()
-                                .find_map(|id| self.runner(id, profile.platform))
-                                .map(|runner| (variant, runner))
-                        });
-                        let Some((variant, runner)) = fitting.take(step.saturating_add(1)).last()
+                        let fitting = || {
+                            variants.iter().filter_map(|variant| {
+                                if !hardware_fits(variant, profile) {
+                                    return None;
+                                }
+                                variant
+                                    .runners
+                                    .iter()
+                                    .find_map(|id| self.runner(id, profile.platform))
+                                    .map(|runner| (variant, runner))
+                            })
+                        };
+                        let pinned = selection
+                            .variant
+                            .as_deref()
+                            .and_then(|pin| fitting().find(|(variant, _)| variant.id == pin));
+                        let Some((variant, runner)) =
+                            pinned.or_else(|| fitting().take(step.saturating_add(1)).last())
                         else {
                             return Pick {
                                 profile: profile.id.clone(),
@@ -441,7 +471,11 @@ impl<'a> Planner<'a> {
                 picks
             }
             Variants::Platform(variants) => {
-                let variant = &variants[0];
+                let variant = selection
+                    .variant
+                    .as_deref()
+                    .and_then(|pin| variants.iter().find(|variant| variant.id == pin))
+                    .unwrap_or(&variants[0]);
                 self.add_builds(&mut files, entry, variant);
                 self.input
                     .profiles
@@ -455,6 +489,21 @@ impl<'a> Planner<'a> {
             }
         };
         Ok((picks, files.files))
+    }
+
+    /// Why `picks` do not all carry the selection's pinned variant, if they do not.
+    fn unpinned(&self, selection: &Selection, picks: &[Pick]) -> Option<Unpinned> {
+        let pin = selection.variant.as_deref()?;
+        let entry = self.entries.get(selection.entry.as_str())?;
+        if !entry.variants.contains(pin) {
+            return Some(Unpinned::Gone);
+        }
+        let missed: Vec<String> = picks
+            .iter()
+            .filter(|pick| pick.variant.as_deref() != Some(pin))
+            .map(|pick| pick.profile.clone())
+            .collect();
+        (!missed.is_empty()).then_some(Unpinned::NoFit(missed))
     }
 
     /// The builds of a runner or tool variant for every kit platform it supports.

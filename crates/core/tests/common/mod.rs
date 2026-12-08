@@ -77,6 +77,7 @@ impl Setup {
             selection: vec![Selection {
                 slot: svalbard_schema::Slot::Chat,
                 entry: "qwen3.8-4b".into(),
+                variant: None,
             }],
             files,
             client: ClientInfo {

@@ -53,7 +53,6 @@ The release-blocker review and the fixes are in the [11 evidence](../../evidence
 - M02 was verified on one Mac only. Windows and Linux detection, and CI on all four platforms, run once the repo is pushed and a second reference host is available.
 - `svalbard deactivate` frees only the current device. A lost device needs its `device_id`, which the `409 device_limit` answer does not carry.
 - `svalbard sync` puts only the running binary in `bin/`. `svalbard update` fills every kit platform from the release manifest, which 10 publishes once the release stack is deployed (05, 10).
-- A lock `selection` cannot pin a variant, so the planner's "smaller variant" suggestion cannot be acted on yet. It needs an optional variant on `Selection`, an additive schema change (03).
 - `svalbard plan` estimates `svalbard` build sizes from the running binary until the release manifest gives real ones (05, 10), and plans against the target volume's capacity, not its free space.
 - Self-update on Windows (renaming the running `svalbard.exe`) is untested (05).
 - The wizard was checked at 80x24 in a real terminal on macOS only; Windows and Linux terminals are unverified (06).

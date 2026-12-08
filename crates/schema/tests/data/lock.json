@@ -12,7 +12,10 @@
       "ram_gb": 32, "vram_gb": 16, "unified_gb": null, "gpu": "nvidia" }
   ],
   "languages": ["de", "en"],
-  "selection": [ { "slot": "chat", "entry": "qwen3.8-27b" } ],
+  "selection": [
+    { "slot": "chat", "entry": "qwen3.8-27b" },
+    { "slot": "library", "entry": "wikipedia-en", "variant": "nopic" }
+  ],
   "files": [
     { "path": "models/chat/qwen3.8-27b/q4-k-m/model-q4_k_m.gguf",
       "entry": "qwen3.8-27b", "variant": "q4-k-m",

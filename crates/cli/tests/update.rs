@@ -59,6 +59,7 @@ impl Kit {
                 .map(|(slot, entry)| Selection {
                     slot: *slot,
                     entry: (*entry).into(),
+                    variant: None,
                 })
                 .collect(),
             files: vec![],

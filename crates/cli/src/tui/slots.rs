@@ -1,5 +1,6 @@
 //! Step 3: what goes on the kit. Every toggle replans, so each entry shows the variant every
-//! profile gets, the space it adds and whether it fits. Maps to `plan`'s entry arguments.
+//! profile gets, the space it adds and whether it fits. When a picked entry does not fit and
+//! a smaller variant would, `v` pins that variant. Maps to `plan`'s entry arguments.
 
 use std::collections::HashMap;
 
@@ -9,13 +10,13 @@ use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Cell, LineGauge, Paragraph, Row, Table, TableState, Wrap};
-use svalbard_core::plan::{Hidden, Item, Outcome, Plan};
+use svalbard_core::plan::{Hidden, Item, Outcome, Plan, Suggestion};
 use svalbard_schema::{Catalog, Entry, Selection, Slot, Status};
 
 use super::app::{App, Notice, Screen};
 use super::ui::{accent, bad, bold, dim, good, selected, warn};
 use crate::host::kebab_name;
-use crate::plan::{bytes_text, hidden_text, item_problems, pick_text};
+use crate::plan::{bytes_text, hidden_text, item_problems, pick_text, unpinned_text};
 
 #[derive(Default)]
 pub struct State {
@@ -74,15 +75,40 @@ impl App {
                 let selection = Selection {
                     slot: entry.slot,
                     entry: entry.id.clone(),
+                    variant: None,
                 };
                 let selected = &mut self.slots.selected;
-                match selected.iter().position(|picked| *picked == selection) {
+                match selected
+                    .iter()
+                    .position(|picked| picked.entry == selection.entry)
+                {
                     Some(index) => {
                         selected.remove(index);
                     }
                     None => selected.push(selection),
                 }
                 self.replan();
+            }
+            KeyCode::Char('v') => {
+                let Some(id) = self
+                    .signed()
+                    .and_then(|signed| offered(&signed.catalog).get(self.slots.cursor).copied())
+                    .map(|entry| entry.id.clone())
+                else {
+                    return;
+                };
+                let Some(variant) = self.slots.item(&id).and_then(smaller_variant) else {
+                    return;
+                };
+                if let Some(selection) = self
+                    .slots
+                    .selected
+                    .iter_mut()
+                    .find(|selection| selection.entry == id)
+                {
+                    selection.variant = Some(variant);
+                    self.replan();
+                }
             }
             KeyCode::Esc => self.screen = Screen::Storage,
             KeyCode::Enter => self.slots_next(),
@@ -126,6 +152,7 @@ impl App {
                 selection.push(Selection {
                     slot: entry.slot,
                     entry: entry.id.clone(),
+                    variant: None,
                 });
                 if let Some(Some(item)) =
                     self.plan_with(&selection, |plan, _| plan.items.last().cloned())
@@ -254,6 +281,23 @@ pub fn render(app: &App, frame: &mut Frame, area: Rect) {
     frame.render_widget(note_line, note);
 }
 
+/// The one variant a too-big item's "smaller variant" suggestion gives every profile, which
+/// pinning acts on. `None` when the profiles would need different variants.
+fn smaller_variant(item: &Item) -> Option<String> {
+    let Outcome::TooBig { suggestions, .. } = &item.outcome else {
+        return None;
+    };
+    let picks = suggestions.iter().find_map(|suggestion| match suggestion {
+        Suggestion::SmallerVariant { picks, .. } => Some(picks),
+        Suggestion::Drop { .. } => None,
+    })?;
+    let mut variants = picks.iter().filter_map(|pick| pick.variant.as_deref());
+    let first = variants.next()?;
+    variants
+        .all(|variant| variant == first)
+        .then(|| first.to_owned())
+}
+
 fn needs_pro(state: &State) -> bool {
     state
         .what_if
@@ -344,7 +388,13 @@ fn detail<'a>(state: &State, entry: &Entry) -> Paragraph<'a> {
                 lines.extend(problems.iter().map(|line| {
                     Line::styled(line.strip_prefix("  ").unwrap_or(line).to_owned(), style)
                 }));
+                if picked && let Some(variant) = smaller_variant(item) {
+                    lines.push(Line::styled(format!("Press v to pin {variant}."), accent()));
+                }
             }
+        }
+        if let Some(line) = unpinned_text(item) {
+            lines.push(Line::styled(line, warn()));
         }
     }
     Paragraph::new(lines).wrap(Wrap { trim: true }).block(
