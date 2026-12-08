@@ -1,11 +1,11 @@
 //! `svalbard sync` killed mid-file resumes on the next run, and `svalbard verify` passes
-//! with the server gone.
+//! with the server gone. A Pro kit gets its catalog from the licensing API.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::time::{Duration, Instant};
 
-use svalbard_fixtures::{Fault, FixtureServer};
+use svalbard_fixtures::{Fault, FixtureServer, VALID_TEST_KEY};
 use svalbard_schema::{
     Catalog, CatalogRef, ClientInfo, FileStatus, Lock, LockedFile, Platform, Storage, Tier,
     Timestamp,
@@ -66,6 +66,17 @@ fn plan(catalog: &Catalog, paths: &[&str]) -> Lock {
     }
 }
 
+fn served(server: &FixtureServer, tier: Tier) -> Catalog {
+    tokio::runtime::Runtime::new()
+        .unwrap()
+        .block_on(svalbard_core::catalog::fetch(
+            &reqwest::Client::new(),
+            &server.catalog_url(tier),
+        ))
+        .unwrap()
+        .catalog
+}
+
 /// Reads each size through `fs::metadata`: on Windows, `DirEntry::metadata` returns the size
 /// cached in the directory, which lags behind a file still open for writing.
 fn partial_len(kit: &Path) -> u64 {
@@ -83,14 +94,7 @@ fn partial_len(kit: &Path) -> u64 {
 fn a_killed_sync_resumes_and_the_kit_verifies_offline() {
     let server = FixtureServer::start().unwrap();
     let catalog_url = server.catalog_url(Tier::Free);
-    let catalog = tokio::runtime::Runtime::new()
-        .unwrap()
-        .block_on(svalbard_core::catalog::fetch(
-            &reqwest::Client::new(),
-            &catalog_url,
-        ))
-        .unwrap()
-        .catalog;
+    let catalog = served(&server, Tier::Free);
     let big_url = catalog
         .kit_files()
         .find(|file| file.path() == BIG)
@@ -157,4 +161,42 @@ fn a_killed_sync_resumes_and_the_kit_verifies_offline() {
     run(svalbard()
         .args(["host", "--json", "--template", "m-series-24", "--catalog"])
         .arg(kit.join(".svalbard/catalog-free.json")));
+}
+
+#[test]
+fn a_pro_kit_syncs_with_the_catalog_from_the_licensing_api() {
+    let server = FixtureServer::start().unwrap();
+    let catalog = served(&server, Tier::Pro);
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("cli-sync-pro");
+    let _ = std::fs::remove_dir_all(&dir);
+    let kit = dir.join("kit");
+    std::fs::create_dir_all(&kit).unwrap();
+    let mut lock = plan(&catalog, &[MODEL]);
+    lock.catalog.tier = Tier::Pro;
+    let plan_path = dir.join("plan.json");
+    std::fs::write(&plan_path, serde_json::to_vec(&lock).unwrap()).unwrap();
+    // Activate on another machine, which copies the token onto the kit.
+    run(svalbard()
+        .env("SVALBARD_CONFIG_DIR", dir.join("other-config"))
+        .args(["activate", VALID_TEST_KEY, "--label", "Other", "--api"])
+        .arg(server.api_url())
+        .arg("--kit")
+        .arg(&kit));
+    let sync = || {
+        let mut command = svalbard();
+        command
+            .env("SVALBARD_CONFIG_DIR", dir.join("config"))
+            .args(["sync", "--api", &server.api_url(), "--kit"])
+            .arg(&kit);
+        command
+    };
+    let before = server.hits("/catalog-pro.json");
+
+    run(sync().arg("--plan").arg(&plan_path));
+    assert!(kit.join(MODEL).is_file());
+    assert_eq!(server.hits("/catalog-pro.json"), before + 1);
+
+    // The cached catalog matches the lock now, so the next sync does not ask again.
+    run(&mut sync());
+    assert_eq!(server.hits("/catalog-pro.json"), before + 1);
 }

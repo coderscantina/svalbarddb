@@ -32,6 +32,7 @@ enum Command {
     Launch(launch::Args),
     Activate(license::ActivateArgs),
     Deactivate(license::DeactivateArgs),
+    License(license::StatusArgs),
     Plan(plan::Args),
     Update(update::Args),
     Prune(prune::Args),
@@ -48,6 +49,7 @@ fn main() -> anyhow::Result<ExitCode> {
         Command::Verify(args) => verify::run(&args),
         Command::Activate(args) => license::activate(&args),
         Command::Deactivate(args) => license::deactivate(&args),
+        Command::License(args) => license::status(&args),
         Command::Plan(args) => plan::run(&args),
         Command::Wizard(args) => tui::run(&args),
         // Update may hand over to a newer build and exit with its code.

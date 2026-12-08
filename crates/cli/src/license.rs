@@ -1,11 +1,11 @@
-//! `svalbard activate` and `svalbard deactivate`: Pro licenses on this machine.
+//! `svalbard activate`, `deactivate` and `license`: Pro licenses on this machine and on kits.
 
 use std::path::PathBuf;
 
 use anyhow::{Context, bail};
-use svalbard_core::license::{self, Api, DEFAULT_API_URL, Error};
-use svalbard_core::{host, trust};
-use svalbard_schema::{LicenseKey, Timestamp};
+use svalbard_core::license::{self, Access, Api, DEFAULT_API_URL, Error};
+use svalbard_core::{catalog, host, trust};
+use svalbard_schema::{LicenseKey, Tier, Timestamp};
 
 /// Activate a Pro license key on this machine, up to 5 devices per key.
 #[derive(clap::Args)]
@@ -35,6 +35,47 @@ pub struct DeactivateArgs {
     /// Licensing API base URL.
     #[arg(long, value_name = "URL", default_value = DEFAULT_API_URL)]
     api: String,
+}
+
+/// Show whether Pro is active, from this machine or a kit. Works offline.
+#[derive(clap::Args)]
+pub struct StatusArgs {
+    /// Also look for an entitlement on this kit.
+    #[arg(long, value_name = "DIR")]
+    kit: Option<PathBuf>,
+}
+
+pub fn status(args: &StatusArgs) -> anyhow::Result<()> {
+    let kit = args.kit.as_deref();
+    let config = license::config_dir()?;
+    let ring = trust::key_ring();
+    let now = Timestamp::now();
+    // Only a catalog cached on the kit can say a license is revoked without the network.
+    let cached = kit.and_then(|kit| catalog::cached(kit, Tier::Pro).ok());
+    let revocations = cached.as_ref().map(|signed| &signed.catalog);
+    let (state, entitlement) = match license::access(&config, kit, &ring, revocations, now)? {
+        Access::Free => {
+            println!("Pro is not active.");
+            return Ok(());
+        }
+        Access::Pro(entitlement) => ("Pro is active", entitlement),
+        Access::Revoked(entitlement) => ("Pro is not active, the license is revoked", entitlement),
+    };
+    let on_machine = matches!(
+        license::access(&config, None, &ring, revocations, now),
+        Ok(Access::Pro(found) | Access::Revoked(found)) if found == entitlement
+    );
+    let origin = if on_machine {
+        "on this machine"
+    } else {
+        "from the kit"
+    };
+    println!("{state}, {origin}.");
+    println!(
+        "Device: {} ({})",
+        entitlement.device_id, entitlement.device_label
+    );
+    Ok(())
 }
 
 pub fn activate(args: &ActivateArgs) -> anyhow::Result<()> {
