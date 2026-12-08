@@ -193,9 +193,11 @@ fn a_vanished_entry_is_kept_until_pruned() {
         .find(|file| file.entry == "wikipedia-en")
         .unwrap();
     assert!(
-        stdout.contains(&zim.path) && stdout.contains("kept, no longer available upstream"),
+        stdout.contains("  wikipedia-en  ")
+            && stdout.contains("kept, no longer available upstream"),
         "{stdout}"
     );
+    assert!(!stdout.contains(&zim.path), "{stdout}");
     assert_eq!(zim.status, FileStatus::Kept);
     assert!(kit.kit.join(&zim.path).is_file());
 

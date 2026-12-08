@@ -108,6 +108,32 @@ impl Diff {
             .map(|file| file.size)
             .sum()
     }
+
+    /// The kept files summed up per entry, for showing one line each instead of every file.
+    /// A runner that only a dropped entry needed is an entry of its own here. Ordered by
+    /// each entry's first path.
+    pub fn kept_by_entry(&self) -> Vec<KeptEntry<'_>> {
+        let mut entries: Vec<KeptEntry> = Vec::new();
+        for Kept { file, reason } in &self.kept {
+            match entries.iter_mut().find(|kept| kept.entry == file.entry) {
+                Some(kept) => kept.bytes += file.size,
+                None => entries.push(KeptEntry {
+                    entry: &file.entry,
+                    reason: *reason,
+                    bytes: file.size,
+                }),
+            }
+        }
+        entries
+    }
+}
+
+/// The kept files of one entry.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KeptEntry<'a> {
+    pub entry: &'a str,
+    pub reason: KeptReason,
+    pub bytes: u64,
 }
 
 /// A file that stays on the kit although the new plan drops it.

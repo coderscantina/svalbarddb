@@ -132,26 +132,23 @@ impl App {
     }
 }
 
-/// A heading with count and size, then one line per file with an optional note.
-fn group(lines: &mut Vec<Line<'static>>, title: &str, files: &[(&LockedFile, String)]) {
-    let total: u64 = files.iter().map(|(file, _)| file.size).sum();
-    lines.push(heading(&format!(
-        "{title}: {} files, {}",
-        files.len(),
-        bytes_text(total)
-    )));
-    for (file, note) in files {
-        lines.push(Line::from(vec![
-            Span::raw(format!("  {}  {}", file.path, bytes_text(file.size))),
-            Span::styled(note.clone(), dim()),
-        ]));
-    }
-    lines.push(Line::raw(""));
+/// A heading with count and size.
+fn total(title: &str, count: usize, size: u64) -> Line<'static> {
+    heading(&format!("{title}: {count} files, {}", bytes_text(size)))
 }
 
-/// Files with no note.
-fn plain(files: &[LockedFile]) -> Vec<(&LockedFile, String)> {
-    files.iter().map(|file| (file, String::new())).collect()
+/// A heading, then one line per file.
+fn group(lines: &mut Vec<Line<'static>>, title: &str, files: &[LockedFile]) {
+    let size = files.iter().map(|file| file.size).sum();
+    lines.push(total(title, files.len(), size));
+    for file in files {
+        lines.push(Line::raw(format!(
+            "  {}  {}",
+            file.path,
+            bytes_text(file.size)
+        )));
+    }
+    lines.push(Line::raw(""));
 }
 
 fn lines(diff: &Diff, revoked: bool) -> Vec<Line<'static>> {
@@ -170,20 +167,19 @@ fn lines(diff: &Diff, revoked: bool) -> Vec<Line<'static>> {
         Span::styled(diff.to_revision.clone(), bold()),
     ]));
     lines.push(Line::raw(""));
-    group(&mut lines, "Added", &plain(&diff.added));
-    group(&mut lines, "Changed", &plain(&diff.changed));
-    let kept: Vec<_> = diff
-        .kept
-        .iter()
-        .map(|kept| (&kept.file, format!(", {}", kept.reason)))
-        .collect();
-    group(&mut lines, "Kept", &kept);
-    let unchanged: u64 = diff.unchanged.iter().map(|file| file.size).sum();
-    lines.push(heading(&format!(
-        "Unchanged: {} files, {}",
-        diff.unchanged.len(),
-        bytes_text(unchanged)
-    )));
+    group(&mut lines, "Added", &diff.added);
+    group(&mut lines, "Changed", &diff.changed);
+    let kept_bytes = diff.kept.iter().map(|kept| kept.file.size).sum();
+    lines.push(total("Kept", diff.kept.len(), kept_bytes));
+    for kept in diff.kept_by_entry() {
+        lines.push(Line::from(vec![
+            Span::raw(format!("  {}  {}", kept.entry, bytes_text(kept.bytes))),
+            Span::styled(format!(", {}", kept.reason), dim()),
+        ]));
+    }
+    lines.push(Line::raw(""));
+    let unchanged = diff.unchanged.iter().map(|file| file.size).sum();
+    lines.push(total("Unchanged", diff.unchanged.len(), unchanged));
     lines
 }
 
