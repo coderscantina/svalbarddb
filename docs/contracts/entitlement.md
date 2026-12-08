@@ -28,7 +28,7 @@ Serialized canonically and signed with Ed25519. The token file holds `{ "payload
 
 ## Rules
 
-- Up to 5 active devices per key. Activating a sixth fails with the list of active device labels so the user can deactivate one.
+- Up to 5 active devices per key. Activating a sixth fails with the list of active devices, their ids and labels, so the user can deactivate one, including a lost device, with the key and that device's id.
 - A drive counts as a device only when activated from it. A token copied on the drive works on any machine for reading the Pro catalog through that kit.
 - Revocation (refund, chargeback, abuse) adds `license_hash` to `revoked_licenses` in the next signed catalog. `svalbard` drops Pro access when it sees its hash. A kit that never updates keeps working, by design.
 - The Pro catalog download needs a valid token: the API returns a short-lived CloudFront signed URL.
@@ -39,7 +39,7 @@ Base URL `https://api.svalbarddb.com/v1`. JSON in and out. Every error is `{ "er
 
 | Method and path | Body | Result |
 | --- | --- | --- |
-| `POST /activate` | `{ key, device_id, device_label }` | `201` token, or `409 device_limit` with active device labels |
+| `POST /activate` | `{ key, device_id, device_label }` | `201` token, or `409 device_limit` with `active_devices` (labels) and `devices` (`[{ device_id, label, activated_at }]`, added 2026-12-08; clients read `devices` when present) |
 | `POST /deactivate` | `{ key, device_id }` | `204` |
 | `POST /catalog-url` | `{ token }` | `200 { url, sig_url, expires_at }`: signed URLs for the Pro catalog and its signature |
 | `POST /stripe/webhook` | Stripe event | `200`. Signature checked timing-safe, events processed idempotently by event id |
