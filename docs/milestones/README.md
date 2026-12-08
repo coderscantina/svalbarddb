@@ -52,13 +52,11 @@ The release-blocker review and the fixes are in the [11 evidence](../../evidence
 - `revision` is an unchecked string. `minimum_client` is compared as a calver version since 05.
 - M02 was verified on one Mac only. Windows and Linux detection, and CI on all four platforms, run once the repo is pushed and a second reference host is available.
 - `svalbard deactivate` frees only the current device. A lost device needs its `device_id`, which the `409 device_limit` answer does not carry.
-- No command shows license status yet; `svalbard_core::license::access` decides it for later milestones.
-- `svalbard sync` takes a catalog URL and does not ask the licensing API for the Pro one; `svalbard update` does (04, 05).
 - `svalbard sync` puts only the running binary in `bin/`. `svalbard update` fills every kit platform from the release manifest, which 10 publishes once the release stack is deployed (05, 10).
 - A lock `selection` cannot pin a variant, so the planner's "smaller variant" suggestion cannot be acted on yet. It needs an optional variant on `Selection`, an additive schema change (03).
 - `svalbard plan` estimates `svalbard` build sizes from the running binary until the release manifest gives real ones (05, 10), and plans against the target volume's capacity, not its free space.
 - Self-update on Windows (renaming the running `svalbard.exe`) is untested (05).
-- The wizard's review commands cannot reproduce a plan from the Pro catalog: `svalbard plan` and `sync` take a catalog URL but cannot ask the licensing API for the short-lived Pro one. The review step says so (06).
+- The wizard's review commands cannot reproduce a plan from the Pro catalog: `svalbard plan` takes a catalog URL but cannot ask the licensing API for the short-lived Pro one. The review step says so (06).
 - When a library entry vanishes, `update::diff` lists its runner files as "kept, no longer planned", which makes the wizard's update screen and `svalbard update` noisy (06, 05).
 - The wizard was checked at 80x24 in a real terminal on macOS only; Windows and Linux terminals are unverified (06).
 - Release blocker (11): the release workflow's Windows and Linux builds and its test release have never run: the repo is not pushed (10).

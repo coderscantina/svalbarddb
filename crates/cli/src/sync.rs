@@ -7,9 +7,10 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, bail};
-use svalbard_core::catalog;
+use svalbard_core::license::{self, DEFAULT_API_URL};
 use svalbard_core::sync::{self, Event, EventSink, Options};
-use svalbard_schema::{Catalog, FileStatus, Lock};
+use svalbard_core::{catalog, update};
+use svalbard_schema::{Catalog, FileStatus, Lock, Tier};
 
 use crate::format::bytes;
 
@@ -22,9 +23,13 @@ pub struct Args {
     /// A plan from `svalbard plan --json` to apply first.
     #[arg(long, value_name = "FILE")]
     plan: Option<PathBuf>,
-    /// Signed catalog to download. Without it, the catalog cached on the kit is used.
+    /// Signed catalog to download. Without it, the catalog cached on the kit is used, and a
+    /// Pro kit whose cache does not match the plan asks the licensing API for it.
     #[arg(long, value_name = "URL")]
     catalog_url: Option<String>,
+    /// Licensing API base URL.
+    #[arg(long, value_name = "URL", default_value = DEFAULT_API_URL)]
+    api: String,
     /// Downloads at once.
     #[arg(long, default_value_t = Options::default().jobs)]
     jobs: usize,
@@ -58,8 +63,25 @@ async fn run_async(args: &Args) -> anyhow::Result<()> {
             catalog::store(kit, &signed)?;
             signed
         }
-        None => catalog::cached(kit, lock.catalog.tier)
-            .context("no verified catalog on the kit, pass --catalog-url to download one")?,
+        None => match catalog::cached(kit, lock.catalog.tier) {
+            Ok(cached) if cached.catalog.revision == lock.catalog.revision => cached,
+            // The Pro catalog has no fixed URL, so get it the way `update` does. A matching
+            // cache comes first: sync must not need the licensing API to resume.
+            _ if lock.catalog.tier == Tier::Pro => {
+                let config_dir = license::config_dir()?;
+                let source = update::Source {
+                    catalog_url: None,
+                    api_url: &args.api,
+                    config_dir: &config_dir,
+                };
+                let signed =
+                    update::fetch_catalog(&reqwest_client()?, kit, Tier::Pro, &source).await?;
+                catalog::store(kit, &signed)?;
+                signed
+            }
+            cached => cached
+                .context("no verified catalog on the kit, pass --catalog-url to download one")?,
+        },
     };
 
     let options = Options {
