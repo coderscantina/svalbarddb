@@ -14,7 +14,7 @@ use axum::extract::State;
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::post;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use svalbard_schema::{
     Entitlement, LicenseKey, Plan, SigningKey, Tier, Timestamp, TokenFile, sign_entitlement,
@@ -34,8 +34,15 @@ struct Licensing {
     signing_key: SigningKey,
     /// This server's base URL, for the Pro catalog URLs.
     base_url: String,
-    /// Active `(device_id, device_label)` pairs of [`VALID_TEST_KEY`], oldest first.
-    active: Mutex<Vec<(String, String)>>,
+    /// Active devices of [`VALID_TEST_KEY`], oldest first.
+    active: Mutex<Vec<ActiveDevice>>,
+}
+
+#[derive(Serialize)]
+struct ActiveDevice {
+    device_id: String,
+    label: String,
+    activated_at: Timestamp,
 }
 
 pub(crate) fn router(signing_key: SigningKey, base_url: String) -> Router {
@@ -83,18 +90,19 @@ async fn activate(State(state): State<Arc<Licensing>>, body: Bytes) -> Response 
     };
 
     let mut active = lock(&state.active);
-    match active.iter().position(|(id, _)| *id == device_id) {
-        Some(index) => active[index].1 = label.to_owned(),
-        None if active.len() >= DEVICE_LIMIT => {
-            let labels: Vec<&str> = active.iter().map(|(_, label)| label.as_str()).collect();
-            return error(
-                StatusCode::CONFLICT,
-                "device_limit",
-                "This license is active on 5 devices. Deactivate one to continue.",
-                Some(json!(labels)),
-            );
-        }
-        None => active.push((device_id.clone(), label.to_owned())),
+    if let Some(device) = active
+        .iter_mut()
+        .find(|device| device.device_id == device_id)
+    {
+        device.label = label.to_owned();
+    } else if active.len() >= DEVICE_LIMIT {
+        return device_limit(&active);
+    } else {
+        active.push(ActiveDevice {
+            device_id: device_id.clone(),
+            label: label.to_owned(),
+            activated_at: Timestamp::now(),
+        });
     }
     drop(active);
 
@@ -115,7 +123,6 @@ async fn activate(State(state): State<Arc<Licensing>>, body: Bytes) -> Response 
             StatusCode::INTERNAL_SERVER_ERROR,
             "internal",
             "Something went wrong on our side. Please try again later.",
-            None,
         ),
     }
 }
@@ -132,7 +139,7 @@ async fn deactivate(State(state): State<Arc<Licensing>>, body: Bytes) -> Respons
         }
         Err(response) => return response,
     };
-    lock(&state.active).retain(|(id, _)| *id != device_id);
+    lock(&state.active).retain(|device| device.device_id != device_id);
     StatusCode::NO_CONTENT.into_response()
 }
 
@@ -150,7 +157,6 @@ async fn catalog_url(State(state): State<Arc<Licensing>>, body: Bytes) -> Respon
             StatusCode::UNAUTHORIZED,
             "invalid_token",
             "The entitlement token is not valid.",
-            None,
         );
     };
     let revoked = LicenseKey::parse(REVOKED_TEST_KEY).map(|key| key.hash());
@@ -159,7 +165,6 @@ async fn catalog_url(State(state): State<Arc<Licensing>>, body: Bytes) -> Respon
             StatusCode::FORBIDDEN,
             "license_revoked",
             "This license has been revoked.",
-            None,
         );
     }
     let url = format!("{}/catalog-pro.json", state.base_url);
@@ -187,7 +192,6 @@ fn known_license(key: &str, device_id: &str) -> Result<(LicenseKey, String), Res
             StatusCode::FORBIDDEN,
             "license_revoked",
             "This license has been revoked.",
-            None,
         ));
     }
     if !is_key(key, VALID_TEST_KEY) {
@@ -195,7 +199,6 @@ fn known_license(key: &str, device_id: &str) -> Result<(LicenseKey, String), Res
             StatusCode::NOT_FOUND,
             "unknown_key",
             "This license key does not exist.",
-            None,
         ));
     }
     Ok((license, device_id))
@@ -221,15 +224,24 @@ fn parse_uuid(input: &str) -> Option<String> {
 }
 
 fn invalid(message: &str) -> Response {
-    error(StatusCode::BAD_REQUEST, "invalid_request", message, None)
+    error(StatusCode::BAD_REQUEST, "invalid_request", message)
 }
 
-fn error(status: StatusCode, code: &str, message: &str, active_devices: Option<Value>) -> Response {
-    let mut body = json!({ "error": code, "message": message });
-    if let Some(devices) = active_devices {
-        body["active_devices"] = devices;
-    }
-    json_response(status, &body)
+fn error(status: StatusCode, code: &str, message: &str) -> Response {
+    json_response(status, &json!({ "error": code, "message": message }))
+}
+
+fn device_limit(active: &[ActiveDevice]) -> Response {
+    let labels: Vec<&str> = active.iter().map(|device| device.label.as_str()).collect();
+    json_response(
+        StatusCode::CONFLICT,
+        &json!({
+            "error": "device_limit",
+            "message": "This license is active on 5 devices. Deactivate one to continue.",
+            "active_devices": labels,
+            "devices": active,
+        }),
+    )
 }
 
 fn json_response(status: StatusCode, body: &Value) -> Response {

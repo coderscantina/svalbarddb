@@ -48,10 +48,9 @@ Settled by Mike on 2026-12-07:
 The release-blocker review and the fixes are in the [11 evidence](../../evidence/m11-release-gate.md#blocker-fixes). Entries marked "Release blocker (11)" must be fixed or waived by Mike before launch.
 
 - From 09: the contract says `license` is an SPDX id, but Kokoro needs an expression (`Apache-2.0 AND GPL-3.0-or-later`); the fit rule cannot express VRAM plus RAM; the planner defaults to `wikipedia-en/maxi` (127 GB) on a 256 GB drive; the fixture `tool/ghidra` names Temurin 21, Ghidra 12.2 needs 25.
-- Contract request from 08 for `docs/contracts/entitlement.md` (additive): the API error codes that the cloud repo's `docs/licensing.md` defines. 08b reads `active_devices`; 05 added `sig_url` to `/catalog-url` and its client.
+- Contract request from 08 for `docs/contracts/entitlement.md` (additive): the API error codes that the cloud repo's `docs/licensing.md` defines. 08b reads `active_devices` and `devices`; 05 added `sig_url` to `/catalog-url` and its client.
 - `revision` is an unchecked string. `minimum_client` is compared as a calver version since 05.
 - M02 was verified on one Mac only. Windows and Linux detection, and CI on all four platforms, run once the repo is pushed and a second reference host is available.
-- `svalbard deactivate` frees only the current device. A lost device needs its `device_id`, which the `409 device_limit` answer does not carry.
 - `svalbard sync` puts only the running binary in `bin/`. `svalbard update` fills every kit platform from the release manifest, which 10 publishes once the release stack is deployed (05, 10).
 - `svalbard plan` estimates `svalbard` build sizes from the running binary until the release manifest gives real ones (05, 10), and plans against the target volume's capacity, not its free space.
 - Self-update on Windows (renaming the running `svalbard.exe`) is untested (05).

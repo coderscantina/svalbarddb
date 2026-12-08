@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use anyhow::{Context, bail};
-use svalbard_core::license::{self, Access, Api, DEFAULT_API_URL, Error};
+use svalbard_core::license::{self, Access, ActiveDevices, Api, DEFAULT_API_URL, Error, Freed};
 use svalbard_core::{catalog, host, trust};
 use svalbard_schema::{LicenseKey, Tier, Timestamp};
 
@@ -23,13 +23,17 @@ pub struct ActivateArgs {
     api: String,
 }
 
-/// Free this machine's device slot and remove its entitlement.
+/// Free a device slot: this machine's, or a lost device's with --device.
 #[derive(clap::Args)]
 pub struct DeactivateArgs {
     /// The license key. Default: the key activated on this machine.
     #[arg(long)]
     key: Option<String>,
-    /// Also remove this machine's entitlement from this kit.
+    /// Free this device instead of this machine. `svalbard activate` lists the ids when all
+    /// slots are taken.
+    #[arg(long, value_name = "ID")]
+    device: Option<String>,
+    /// Also remove the freed device's entitlement from this kit.
     #[arg(long, value_name = "DIR")]
     kit: Option<PathBuf>,
     /// Licensing API base URL.
@@ -101,11 +105,9 @@ pub fn activate(args: &ActivateArgs) -> anyhow::Result<()> {
         &trust::key_ring(),
         Timestamp::now(),
     ) {
-        Err(Error::DeviceLimit { active_devices }) => bail!(
-            "{key} is active on {} devices: {}.\nRun `svalbard deactivate` on one of them, then activate again.",
-            active_devices.len(),
-            active_devices.join(", ")
-        ),
+        Err(Error::DeviceLimit { devices }) => {
+            bail!("{}", device_limit_message(&key, &devices, &args.api))
+        }
         result => result?,
     };
     println!("Activated Pro on {}.", entitlement.device_label);
@@ -119,6 +121,34 @@ pub fn activate(args: &ActivateArgs) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// The active devices and how to free one, for `svalbard activate` and the wizard.
+pub fn device_limit_message(key: &LicenseKey, devices: &ActiveDevices, api: &str) -> String {
+    let labels = devices.labels();
+    let count = labels.len();
+    let ActiveDevices::Listed(devices) = devices else {
+        return format!(
+            "{key} is active on {count} devices: {}.\nRun `svalbard deactivate` on one of them, then activate again.",
+            labels.join(", ")
+        );
+    };
+    let mut message = format!("{key} is active on {count} devices:\n");
+    for device in devices {
+        message.push_str(&format!(
+            "  {}  {}  {}\n",
+            device.device_id,
+            device.activated_at.strftime("%Y-%m-%d"),
+            device.label
+        ));
+    }
+    message.push_str(&format!(
+        "Free one with its id, then activate again:\n  svalbard deactivate --device <ID> --key {key}"
+    ));
+    if api != DEFAULT_API_URL {
+        message.push_str(&format!(" --api {api}"));
+    }
+    message
+}
+
 pub fn deactivate(args: &DeactivateArgs) -> anyhow::Result<()> {
     let key = args
         .key
@@ -128,7 +158,16 @@ pub fn deactivate(args: &DeactivateArgs) -> anyhow::Result<()> {
         .context("check the license key for typos")?;
     let config = license::config_dir()?;
     let api = Api::new(&args.api)?;
-    license::deactivate(&api, &config, args.kit.as_deref(), key.as_ref())?;
-    println!("Deactivated this device. Its slot is free for another one.");
+    let freed = license::deactivate(
+        &api,
+        &config,
+        args.kit.as_deref(),
+        key.as_ref(),
+        args.device.as_deref(),
+    )?;
+    match (freed, &args.device) {
+        (Freed::OtherDevice, Some(id)) => println!("Device {id} no longer holds a slot."),
+        _ => println!("Deactivated this device. Its slot is free for another one."),
+    }
     Ok(())
 }
