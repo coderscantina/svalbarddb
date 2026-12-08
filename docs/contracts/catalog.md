@@ -67,6 +67,7 @@ platform = "macos-arm64"        # macos-arm64 | windows-x64 | linux-x64 | linux-
 extract = ["llama-b5123-bin-macos-arm64.zip"]   # optional; archives unpacked into {dir} on the host
 setup = [["{dir}/build/bin/llama-server", "--version"]]   # optional; run once in {dir} after unpacking
 launch = ["{dir}/build/bin/llama-server", "{args}", "--port", "8080"]   # optional; starts the runner
+open = "http://127.0.0.1:8080/"   # optional; web UI opened in the browser once it answers
 [variants.platforms.env]        # optional; environment for setup and launch
 LLAMA_ARG_HOST = "127.0.0.1"
 [[variants.platforms.files]]
@@ -85,7 +86,9 @@ sha256 = "<hex>"
 | `{model}` | In a variant's `launch` arguments: that variant's directory on the kit |
 | `{args}` | Only as a whole argument of a build's `launch`: the launched variant's arguments for this runner, or nothing for a tool |
 
-Substituted values are native absolute paths; text around a placeholder is used as written, so `{dir}/bin/x` works on Windows too. `svalbard launch <entry> -- <args>` appends `<args>` to the launch command, and the `start/` scripts forward their own arguments the same way. A build without `launch` cannot be launched; `START.html` then shows its files only. Formats for `extract`: `.zip`, `.tar.gz`, `.tgz`, `.tar.bz2`, `.tar.xz`, `.7z`.
+Substituted values are native absolute paths; text around a placeholder is used as written, so `{dir}/bin/x` works on Windows too. `svalbard launch <entry> -- <args>` appends `<args>` to the launch command, and the `start/` scripts forward their own arguments the same way. A build without `launch` cannot be launched; `START.html` then shows its files only.
+
+When a build has `open`, an `http://` URL, `svalbard launch` polls it after starting the process until it answers any HTTP request, for up to two minutes, then opens it in the default browser: `$BROWSER` when set, else `open` on macOS, `cmd /c start` on Windows and `xdg-open` on Linux. The process stays attached either way. If the URL does not answer in time, `svalbard` says so and keeps running. `--no-open` skips this. Formats for `extract`: `.zip`, `.tar.gz`, `.tgz`, `.tar.bz2`, `.tar.xz`, `.7z`.
 
 Rules:
 
@@ -141,7 +144,7 @@ A variant fits a host profile when the profile's dedicated VRAM is at least `min
 - `revoked_licenses` lists hashes, never keys. See the [entitlement contract](entitlement.md).
 - `minimum_client` makes older `svalbard` builds update themselves before applying the catalog.
 - A catalog profile has the [host profile](kit-layout.md#host-profiles) fields except `template`. `vram_gb` and `unified_gb` are omitted when absent.
-- Optional entry and variant fields (`languages`, `region`, `min_vram_gb`, `min_unified_gb`, `tested_profiles`, `launch`, runner `label`, and the build fields `extract`, `setup`, `env`, `launch`) are omitted when absent, never `null`.
+- Optional entry and variant fields (`languages`, `region`, `min_vram_gb`, `min_unified_gb`, `tested_profiles`, `launch`, runner `label`, and the build fields `extract`, `setup`, `env`, `launch`, `open`) are omitted when absent, never `null`.
 - Readers ignore fields they do not know, so a v1 catalog may gain optional fields without breaking older `svalbard` builds. `catalog-build` still rejects unknown keys in the TOML sources, so curator typos fail the build. Timestamps are RFC 3339 in UTC.
 
 ## Signing

@@ -201,6 +201,10 @@ fn picks_the_best_fitting_variant_on_the_kit_and_its_first_runner() {
         launch.env,
         [("LLAMA_ARG_HOST".to_owned(), "127.0.0.1".into())]
     );
+    assert_eq!(
+        launch.open.as_ref().map(Url::as_str),
+        Some("http://127.0.0.1:8080/")
+    );
 
     // Only the smaller variant runs with mlx-lm.
     let launch = kit.resolve("qwen3.8-4b", Some("mlx-lm"), &mac).unwrap();
@@ -254,6 +258,7 @@ fn a_tool_starts_its_own_build_without_args() {
     assert_eq!(launch.archives.len(), 2);
     assert_eq!(launch.command, [under(&dir, "/bin/ghidraRun")]);
     assert_eq!(launch.env, [("JAVA_HOME".to_owned(), under(&dir, "/jdk"))]);
+    assert_eq!(launch.open, None);
 
     let mac = host(Platform::MacosArm64, 16, None, Gpu::Apple);
     assert!(matches!(
@@ -276,4 +281,56 @@ fn a_build_without_launch_data_does_not_start() {
             ..
         })
     ));
+}
+
+#[test]
+fn an_open_url_must_be_http() {
+    let mut kit = Kit::new(&["tools/linux-x64/ghidra/"]);
+    let Variants::Platform(variants) = &mut kit
+        .catalog
+        .entries
+        .iter_mut()
+        .find(|entry| entry.id == "ghidra")
+        .unwrap()
+        .variants
+    else {
+        panic!("ghidra is a tool");
+    };
+    for build in variants
+        .iter_mut()
+        .flat_map(|variant| &mut variant.platforms)
+    {
+        build.open = Some("file:///etc/passwd".into());
+    }
+    let linux = host(Platform::LinuxX64, 16, None, Gpu::None);
+    assert!(matches!(
+        kit.resolve("ghidra", None, &linux),
+        Err(Error::BadOpenUrl { .. })
+    ));
+}
+
+#[test]
+fn waits_until_the_url_answers_the_server_exits_or_time_runs_out() {
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = Url::parse(&format!("http://{}/", listener.local_addr().unwrap())).unwrap();
+    let server = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut request = [0; 1024];
+        let read = stream.read(&mut request).unwrap();
+        stream.write_all(b"HTTP/1.1 503 Loading\r\n\r\n").unwrap();
+        String::from_utf8_lossy(&request[..read]).into_owned()
+    });
+    let long = Duration::from_secs(10);
+    assert_eq!(wait_until_answers(&url, long, || true), Ready::Answered);
+    assert!(server.join().unwrap().starts_with("GET / HTTP/1.0\r\n"));
+
+    // The listener is gone, so nothing answers there any more.
+    assert_eq!(wait_until_answers(&url, long, || false), Ready::Exited);
+    assert_eq!(
+        wait_until_answers(&url, Duration::ZERO, || true),
+        Ready::TimedOut
+    );
 }

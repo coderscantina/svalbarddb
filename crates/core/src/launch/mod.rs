@@ -9,8 +9,13 @@ mod tests;
 
 use std::collections::HashSet;
 use std::ffi::OsString;
+use std::io::{Read, Write};
+use std::net::{TcpStream, ToSocketAddrs};
 use std::path::{Path, PathBuf};
-use std::process::{Command, ExitStatus};
+use std::process::{Child, Command, ExitStatus};
+use std::time::{Duration, Instant};
+
+use reqwest::Url;
 
 use svalbard_schema::{
     Catalog, Entry, FileRef, FileStatus, Gpu, HardwareVariant, HostProfile, Lock, Platform,
@@ -58,6 +63,8 @@ pub enum Error {
     },
     #[error("`{{args}}` must be a whole argument, not part of {0:?}")]
     ArgsInsideArgument(String),
+    #[error("{label}: `{url}` is not an http:// URL to open")]
+    BadOpenUrl { label: String, url: String },
     #[error("an empty command in the catalog's launch data for {0}")]
     EmptyCommand(String),
     #[error("{} is missing from the kit, run `svalbard sync` to restore it", .0.display())]
@@ -115,6 +122,8 @@ pub struct Launch {
     pub setup: Vec<Vec<OsString>>,
     pub env: Vec<(String, OsString)>,
     pub command: Vec<OsString>,
+    /// The web UI to open in the browser once it answers.
+    pub open: Option<Url>,
 }
 
 impl Launch {
@@ -170,10 +179,10 @@ impl Launch {
         std::fs::write(&marker, b"").map_err(io(&marker))
     }
 
-    /// Starts the launch command in `dir` with stdio inherited and waits for it.
-    pub fn run(&self) -> Result<ExitStatus, Error> {
+    /// Starts the launch command in `dir` with stdio inherited.
+    pub fn spawn(&self) -> Result<Child, Error> {
         self.command(&self.command)
-            .status()
+            .spawn()
             .map_err(|source| Error::Spawn {
                 program: self.command[0].clone(),
                 source,
@@ -329,6 +338,19 @@ pub fn resolve(
         .map(|command| expand_command(command, &vars, &[], &label))
         .collect::<Result<Vec<_>, _>>()?;
     let command = expand_command(&build.launch, &vars, &args, &label)?;
+    let open = build
+        .open
+        .as_deref()
+        .map(|url| {
+            Url::parse(url)
+                .ok()
+                .filter(|parsed| parsed.scheme() == "http" && parsed.host().is_some())
+                .ok_or_else(|| Error::BadOpenUrl {
+                    label: label.clone(),
+                    url: url.to_owned(),
+                })
+        })
+        .transpose()?;
     let env = build
         .env
         .iter()
@@ -346,7 +368,90 @@ pub fn resolve(
         setup,
         env,
         command,
+        open,
     })
+}
+
+/// How waiting for a launched server's web UI ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ready {
+    Answered,
+    /// The process ended before the URL answered.
+    Exited,
+    TimedOut,
+}
+
+/// Polls `url` until it answers any HTTP request, while `running` says the server still
+/// runs, for at most `timeout`.
+pub fn wait_until_answers(
+    url: &Url,
+    timeout: Duration,
+    mut running: impl FnMut() -> bool,
+) -> Ready {
+    const POLL: Duration = Duration::from_millis(250);
+    let deadline = Instant::now() + timeout;
+    loop {
+        if !running() {
+            return Ready::Exited;
+        }
+        if answers(url, POLL) {
+            return Ready::Answered;
+        }
+        if Instant::now() >= deadline {
+            return Ready::TimedOut;
+        }
+        std::thread::sleep(POLL);
+    }
+}
+
+/// Whether an HTTP server at `url` replies to a GET within `timeout`, whatever its status.
+fn answers(url: &Url, timeout: Duration) -> bool {
+    let (Some(host), Some(port)) = (url.host_str(), url.port_or_known_default()) else {
+        return false;
+    };
+    let Some(addr) = (host, port)
+        .to_socket_addrs()
+        .ok()
+        .and_then(|mut addrs| addrs.next())
+    else {
+        return false;
+    };
+    let Ok(mut stream) = TcpStream::connect_timeout(&addr, timeout) else {
+        return false;
+    };
+    let request = format!(
+        "GET {} HTTP/1.0\r\nHost: {host}:{port}\r\nConnection: close\r\n\r\n",
+        url.path()
+    );
+    let mut head = [0; 5];
+    stream.set_read_timeout(Some(timeout)).is_ok()
+        && stream.write_all(request.as_bytes()).is_ok()
+        && stream.read_exact(&mut head).is_ok()
+        && &head == b"HTTP/"
+}
+
+/// Opens `url` in the default browser: `$BROWSER` when set, else `open` on macOS,
+/// `cmd /c start` on Windows and `xdg-open` elsewhere.
+pub fn open_in_browser(url: &Url) -> std::io::Result<()> {
+    let mut command = match std::env::var_os("BROWSER").filter(|value| !value.is_empty()) {
+        Some(browser) => Command::new(browser),
+        None if cfg!(target_os = "macos") => Command::new("open"),
+        None if cfg!(windows) => {
+            let mut command = Command::new("cmd");
+            // `start` takes its first quoted argument as the window title.
+            command.args(["/c", "start", ""]);
+            command
+        }
+        None => Command::new("xdg-open"),
+    };
+    let status = command.arg(url.as_str()).status()?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(std::io::Error::other(format!(
+            "the opener exited with {status}"
+        )))
+    }
 }
 
 /// This machine as a host profile for the fit rule. What the OS does not report counts as

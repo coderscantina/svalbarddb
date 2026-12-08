@@ -3,9 +3,10 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::process::ExitCode;
+use std::time::Duration;
 
 use anyhow::Context;
-use svalbard_core::launch::{self, Launch, Request, display_command};
+use svalbard_core::launch::{self, Launch, Ready, Request, display_command};
 use svalbard_core::{catalog, sync};
 
 /// Start an entry of the kit on this machine, offline. The first start of a runner unpacks
@@ -24,6 +25,9 @@ pub struct Args {
     /// Print what would be unpacked and run, then stop.
     #[arg(long)]
     dry_run: bool,
+    /// Do not open the runner's web UI in the browser.
+    #[arg(long)]
+    no_open: bool,
     /// More arguments for the runner after `--`, such as the text to speak.
     #[arg(last = true, value_name = "ARGS")]
     extra: Vec<OsString>,
@@ -56,10 +60,37 @@ pub fn run(args: &Args) -> anyhow::Result<ExitCode> {
         );
     }
     launch.prepare()?;
-    let status = launch.run()?;
+    let mut child = launch.spawn()?;
+    if let Some(url) = launch.open.as_ref().filter(|_| !args.no_open) {
+        open_when_ready(&launch, url, &mut child);
+    }
+    let status = child.wait().context("waiting for the runner")?;
     // A process killed by a signal has no code.
     let code = status.code().unwrap_or(1);
     Ok(ExitCode::from(u8::try_from(code).unwrap_or(1)))
+}
+
+/// How long a web UI may take to answer. Loading a large model can take a while, and
+/// llama.cpp answers while it loads.
+const OPEN_TIMEOUT: Duration = Duration::from_secs(120);
+
+/// Opens `url` once the runner answers there. Never fails the launch: the runner keeps
+/// running whatever happens here.
+fn open_when_ready(launch: &Launch, url: &reqwest::Url, child: &mut std::process::Child) {
+    let running = || matches!(child.try_wait(), Ok(None));
+    match launch::wait_until_answers(url, OPEN_TIMEOUT, running) {
+        Ready::Answered => {
+            if let Err(error) = launch::open_in_browser(url) {
+                eprintln!("Could not open a browser ({error}), open {url} by hand");
+            }
+        }
+        Ready::TimedOut => eprintln!(
+            "{} did not answer at {url} within {} s, open it by hand once it is up",
+            launch.runner,
+            OPEN_TIMEOUT.as_secs()
+        ),
+        Ready::Exited => {}
+    }
 }
 
 fn print(launch: &Launch) {
@@ -90,4 +121,7 @@ fn print(launch: &Launch) {
         println!("setup    {}", display_command(setup));
     }
     println!("launch   {}", display_command(&launch.command));
+    if let Some(url) = &launch.open {
+        println!("open     {url}");
+    }
 }

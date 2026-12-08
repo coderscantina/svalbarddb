@@ -210,6 +210,10 @@ pub struct PlatformBuild {
     /// loaded variant's `launch` arguments for this runner.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub launch: Vec<String>,
+    /// The web UI `svalbard launch` opens in the browser once it answers, such as
+    /// `http://127.0.0.1:8080/`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub open: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

@@ -17,6 +17,7 @@ platform = "macos-arm64"
 extract = ["kiwix-desktop-2.4.1-macos-arm64.zip", "kiwix-tools-3.7.0-macos-arm64.tar.gz"]
 setup = [["{dir}/bin/kiwix-serve", "--version"]]
 launch = ["{dir}/bin/kiwix-serve", "--port", "8090", "{args}"]
+open = "http://127.0.0.1:8090/"
 
 [[variants.platforms.files]]
 path = "kiwix-desktop-2.4.1-macos-arm64.zip"
@@ -35,6 +36,7 @@ platform = "windows-x64"
 extract = ["kiwix-desktop-2.4.1-windows-x64.zip", "kiwix-tools-3.7.0-windows-x64.tar.gz"]
 setup = [["{dir}/bin/kiwix-serve.cmd", "--version"]]
 launch = ["{dir}/bin/kiwix-serve.cmd", "--port", "8090", "{args}"]
+open = "http://127.0.0.1:8090/"
 
 [[variants.platforms.files]]
 path = "kiwix-desktop-2.4.1-windows-x64.zip"
@@ -53,6 +55,7 @@ platform = "linux-x64"
 extract = ["kiwix-desktop-2.4.1-linux-x64.tar.gz", "kiwix-tools-3.7.0-linux-x64.tar.gz"]
 setup = [["{dir}/bin/kiwix-serve", "--version"]]
 launch = ["{dir}/bin/kiwix-serve", "--port", "8090", "{args}"]
+open = "http://127.0.0.1:8090/"
 
 [[variants.platforms.files]]
 path = "kiwix-desktop-2.4.1-linux-x64.tar.gz"
@@ -71,6 +74,7 @@ platform = "linux-arm64"
 extract = ["kiwix-desktop-2.4.1-linux-arm64.tar.gz", "kiwix-tools-3.7.0-linux-arm64.tar.gz"]
 setup = [["{dir}/bin/kiwix-serve", "--version"]]
 launch = ["{dir}/bin/kiwix-serve", "--port", "8090", "{args}"]
+open = "http://127.0.0.1:8090/"
 
 [[variants.platforms.files]]
 path = "kiwix-desktop-2.4.1-linux-arm64.tar.gz"
