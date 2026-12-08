@@ -120,7 +120,7 @@ gpu = "apple"
 
 ## Fit rule
 
-A variant fits a host profile when the profile's dedicated VRAM is at least `min_vram_gb`, or the profile has unified memory of at least `min_unified_gb`, or (with no `min_vram_gb` set) system RAM is at least `min_ram_gb`, and at least one of its runners has a build for the profile's platform. The planner picks, per slot and profile, the best fitting variant the user selected, then sums unique files across all profiles plus runners for every platform in the kit. "Best" is the catalog order of variants, which curators keep from strongest to smallest.
+A variant fits a host profile when the profile's dedicated VRAM is at least `min_vram_gb`, or the profile has unified memory of at least `min_unified_gb`, or (with no `min_vram_gb` set) system RAM is at least `min_ram_gb`, and at least one of its runners has a build for the profile's platform. The planner picks, per slot and profile, the best fitting variant the user selected, then sums unique files across all profiles plus runners for every platform in the kit. "Best" is the catalog order of variants, which curators keep from strongest to smallest. When the whole selection at its best variants does not fit the drive, library entries step down first: each takes its next smaller fitting variant, one round over the library entries in selection order at a time, until the selection fits or every library entry is at its smallest. Models and tools keep their best variant, so on a small drive Wikipedia takes nopic instead of crowding out the chat model.
 
 ## Compiled catalog (JSON)
 

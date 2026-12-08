@@ -135,12 +135,14 @@ fn an_item_that_exceeds_the_drive_says_by_how_much_and_what_would_help() {
     let profiles: Vec<_> = catalog.profiles.iter().map(profile).collect();
     let selection = select(&catalog, &["qwen3.8-4b", "wikipedia-en", "qwen3.8-27b"]);
     let languages = english();
-    // qwen3.8-4b with llama.cpp: 1600 + 3700. wikipedia-en with kiwix: 262144 + 4500.
-    let placed = 1600 + 3700 + 262_144 + 4500;
+    // qwen3.8-4b with llama.cpp: 1600 + 3700. wikipedia-en with kiwix: 262144 + 4500 for
+    // nopic, but the selection overflows, so it steps down to mini (4096).
+    let placed = 1600 + 3700 + 4096 + 4500;
     let input = input(&catalog, &profiles, &selection, &languages, placed + 5000);
     let plan = plan(&input);
 
     assert!(!plan.is_complete());
+    assert_eq!(variants(&plan.items[1]), [Some("mini"), Some("mini")]);
     // Q4 for the Mac (5620) and Q3 for the RTX (3420), llama.cpp is already on the kit.
     let Outcome::TooBig {
         bytes,
@@ -174,10 +176,14 @@ fn an_item_that_exceeds_the_drive_says_by_how_much_and_what_would_help() {
         suggestions[1],
         Suggestion::Drop {
             selection: selection[1].clone(),
-            frees: 262_144 + 4500,
+            frees: 4096 + 4500,
         }
     );
-    assert_eq!(plan.needed_capacity_bytes, Some(placed + 9040));
+    // A drive this size holds every item at its best variant, nopic included.
+    assert_eq!(
+        plan.needed_capacity_bytes,
+        Some(1600 + 3700 + 262_144 + 4500 + 9040)
+    );
 
     let now: Timestamp = "2026-12-06T12:00:00Z".parse().unwrap();
     let lock = plan.lock(&input, "kit-1".to_owned(), now, "2026.12.0".to_owned());
@@ -190,6 +196,35 @@ fn an_item_that_exceeds_the_drive_says_by_how_much_and_what_would_help() {
             .all(|file| file.status == FileStatus::Pending)
     );
     assert_eq!(lock.client.platforms, plan.platforms);
+}
+
+#[test]
+fn library_entries_step_down_only_as_far_as_the_drive_needs() {
+    let catalog = fixture_catalog("free");
+    let profiles: Vec<_> = catalog.profiles.iter().map(profile).collect();
+    let selection = select(&catalog, &["wikipedia-en", "qwen3.8-4b"]);
+    let languages = english();
+    let plan_for = |capacity_bytes| {
+        plan(&input(
+            &catalog,
+            &profiles,
+            &selection,
+            &languages,
+            capacity_bytes,
+        ))
+    };
+
+    // nopic (262144) with kiwix (4500) and qwen3.8-4b with llama.cpp (1600 + 3700).
+    let roomy = plan_for(262_144 + 4500 + 1600 + 3700);
+    assert!(roomy.is_complete());
+    assert_eq!(variants(&roomy.items[0]), [Some("nopic"), Some("nopic")]);
+
+    // One byte less and the library takes mini, so the chat model still fits behind it.
+    let tight = plan_for(262_144 + 4500 + 1600 + 3700 - 1);
+    assert!(tight.is_complete());
+    assert_eq!(variants(&tight.items[0]), [Some("mini"), Some("mini")]);
+    assert_eq!(variants(&tight.items[1]), [Some("q8-0"), Some("q8-0")]);
+    assert_eq!(tight.needed_capacity_bytes, None);
 }
 
 #[test]

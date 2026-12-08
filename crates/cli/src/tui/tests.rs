@@ -326,17 +326,14 @@ fn every_step_renders_at_80x24_and_120x36() {
 
     driver.type_text(kit.to_str().unwrap());
     driver.press(KeyCode::Down);
-    driver.type_text("600KB");
+    driver.type_text("425KB");
     driver.check("storage", &["Kit folder", "/Volumes/SVALBARD"]);
     driver.press(KeyCode::Enter);
 
     for id in ["qwen3.8-4b", "whisper-small", "kokoro-82m", "wikipedia-en"] {
         driver.toggle(id);
     }
-    driver.check(
-        "slots",
-        &["Qwen 3.8 4B", "does not fit", "a smaller variant fits"],
-    );
+    driver.check("slots", &["Qwen 3.8 4B", "mini", "does not fit"]);
     driver.screenshot("slots-80x24", 80, 24);
     driver.press(KeyCode::Enter);
     assert_eq!(
