@@ -184,6 +184,20 @@ fn a_pro_kit_gets_a_start_page_and_scripts_and_launches_offline() {
     let output = succeeds(
         svalbard()
             .env("SVALBARD_CACHE_DIR", &cache)
+            .args(["launch", "wikipedia-en", "--dry-run", "--kit"])
+            .arg(&kit),
+    );
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        stdout.contains("open     http://127.0.0.1:8090/"),
+        "{stdout}"
+    );
+
+    // `true` stands in for the browser, should anything answer on the fixture's port.
+    let output = succeeds(
+        svalbard()
+            .env("SVALBARD_CACHE_DIR", &cache)
+            .env("BROWSER", "true")
             .args(["launch", "wikipedia-en", "--kit"])
             .arg(&kit),
     );
@@ -199,7 +213,8 @@ fn a_pro_kit_gets_a_start_page_and_scripts_and_launches_offline() {
     let output = succeeds(
         Command::new(&script)
             .arg("--verbose")
-            .env("SVALBARD_CACHE_DIR", &cache),
+            .env("SVALBARD_CACHE_DIR", &cache)
+            .env("BROWSER", "true"),
     );
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),

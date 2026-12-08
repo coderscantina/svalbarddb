@@ -299,6 +299,7 @@ fn generated_catalog(count: usize) -> (Catalog, Vec<HostProfile>) {
                         setup: Vec::new(),
                         env: Default::default(),
                         launch: Vec::new(),
+                        open: None,
                     })
                     .collect(),
             }]),
