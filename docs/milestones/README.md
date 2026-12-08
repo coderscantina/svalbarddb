@@ -24,9 +24,14 @@ Mark a milestone complete only after its acceptance criteria pass and an evidenc
 
 ## Open decisions
 
-From 09, with recommendations in the cloud repo's `evidence/m09-seed-catalog.md`:
+None.
 
-- License calls before selling drives: Ubuntu ISO, LTX-2 community license, iFixit and the zimgit survival set as personal use only.
+Settled by Mike on 2026-12-08:
+
+- License calls for prebuilt drives, in [0015](../decisions/0015-third-party-licenses-on-drives.md): the Ubuntu ISO stays on drives, LTX-2.3 is download only, iFixit and zimgit stay download only as personal use, the CUDA runtime ships with NVIDIA's EULA, and `--redistributable-only` refuses the uncensored opt-ins. Done.
+- Drive VAT: register in Austria in Stripe Tax before the first drive sells, OSS once EU sales pass 10k EUR. Mike's step in the Dashboard.
+- Production only, no staging environment for now.
+- Stripe acceptable use: rely on the written policy with neutral wording, no ticket to Stripe support.
 
 Settled by Mike on 2026-12-07:
 
@@ -61,7 +66,6 @@ The release-blocker review and the fixes are in the [11 evidence](../../evidence
 - Release builds made with the `test-key` feature trust the public fixture key. Only the manual test release uses it, and `scripts/release-build.sh` refuses it on a tag (10).
 - `scripts/stripe-products.sh` and the cloud `release-publish.sh` need bash 4.4 or newer, not macOS `/bin/bash` 3.2 (10).
 - The planner and sync store a file once per entry and platform even when it is the same file: the ISOs per platform, the Qwen 3 text encoder in Flux and Z-Image, the Ghidra zip. About 17 GB extra on the 1 TB gate kit (11).
-- The drive runbook keeps the uncensored opt-ins off prebuilt drives by a rule, not a check: `chroma1-hd` is redistributable, so `--redistributable-only` passes it (11).
 - Release blocker (11), prebuilt drives only: copyleft binaries (Git for Windows, Ventoy, the ISOs, Kiwix, ComfyUI, espeak-ng data in Kokoro, Temurin, Ghidra's GPL parts) need the source or a written offer with commercial copies. Mike's call; recommendation in the 11 evidence.
 - `svalbard launch` has run on macOS only; the Windows `.cmd` scripts, Windows paths and every Windows and Linux runner build are checked by archive listing, not by a run (11).
 - Handy, and the Node, Python, Rust and Git installers on macOS and Windows, need manual steps after `svalbard launch` opens them; web UIs need the browser opened by hand (11).
