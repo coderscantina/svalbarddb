@@ -8,7 +8,7 @@ use std::sync::Arc;
 use common::Setup;
 use sha2::{Digest, Sha256};
 use svalbard_core::sync::{self, Options};
-use svalbard_core::update::{self, Diff, KeptReason, Source};
+use svalbard_core::update::{self, Diff, KeptEntry, KeptReason, Source};
 use svalbard_fixtures::test_signing_key;
 use svalbard_schema::{
     Catalog, FileStatus, Gpu, HostProfile, Lock, Platform, Selection, Slot, Status, Storage, Tier,
@@ -200,6 +200,47 @@ async fn files_the_new_plan_drops_are_kept_with_their_reason() {
         assert_eq!(file.status, FileStatus::Kept);
         assert!(setup.kit.join(&file.path).is_file());
     }
+}
+
+#[tokio::test]
+async fn kept_files_are_summed_up_per_entry() {
+    let setup = Setup::new("update-kept-grouped").await;
+    let mut lock = selecting(&setup, &[(Slot::Library, "wikipedia-en")]);
+    // A second platform, so the runner has more than one build on the kit.
+    lock.client.platforms = vec![Platform::MacosArm64, Platform::LinuxX64];
+    let mut old = update::diff(&lock, &setup.catalog, false, 0).lock;
+    for file in &mut old.files {
+        file.status = FileStatus::Present;
+    }
+    let mut catalog = setup.catalog.clone();
+    for entry in &mut catalog.entries {
+        if entry.id == "wikipedia-en" {
+            entry.status = Status::Vanished;
+        }
+    }
+
+    let diff = update::diff(&old, &catalog, false, 0);
+
+    let bytes_of = |id: &str| -> u64 {
+        let files = old.files.iter().filter(|file| file.entry == id);
+        files.map(|file| file.size).sum()
+    };
+    assert!(diff.kept.len() > 2, "{:?}", diff.kept);
+    assert_eq!(
+        diff.kept_by_entry(),
+        [
+            KeptEntry {
+                entry: "wikipedia-en",
+                reason: KeptReason::Vanished,
+                bytes: bytes_of("wikipedia-en"),
+            },
+            KeptEntry {
+                entry: "kiwix",
+                reason: KeptReason::NotPlanned,
+                bytes: bytes_of("kiwix"),
+            },
+        ]
+    );
 }
 
 #[tokio::test]

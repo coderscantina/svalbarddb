@@ -57,7 +57,6 @@ The release-blocker review and the fixes are in the [11 evidence](../../evidence
 - `svalbard plan` estimates `svalbard` build sizes from the running binary until the release manifest gives real ones (05, 10), and plans against the target volume's capacity, not its free space.
 - Self-update on Windows (renaming the running `svalbard.exe`) is untested (05).
 - The wizard's review commands cannot reproduce a plan from the Pro catalog: `svalbard plan` takes a catalog URL but cannot ask the licensing API for the short-lived Pro one. The review step says so (06).
-- When a library entry vanishes, `update::diff` lists its runner files as "kept, no longer planned", which makes the wizard's update screen and `svalbard update` noisy (06, 05).
 - The wizard was checked at 80x24 in a real terminal on macOS only; Windows and Linux terminals are unverified (06).
 - Release blocker (11): the release workflow's Windows and Linux builds and its test release have never run: the repo is not pushed (10).
 - Windows builds are not Authenticode-signed; only the release manifest signs them. SmartScreen warns on a downloaded `svalbard.exe` (10).

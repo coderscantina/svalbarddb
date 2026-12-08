@@ -107,21 +107,14 @@ async fn run_async(args: &Args) -> anyhow::Result<ExitCode> {
 
 fn print_diff(diff: &Diff) {
     println!("Catalog {} -> {}", diff.from_revision, diff.to_revision);
-    let plain = |files: &[LockedFile]| -> Vec<(LockedFile, String)> {
-        files
-            .iter()
-            .map(|file| (file.clone(), String::new()))
-            .collect()
-    };
-    let kept: Vec<(LockedFile, String)> = diff
-        .kept
-        .iter()
-        .map(|kept| (kept.file.clone(), format!(", {}", kept.reason)))
-        .collect();
-    group("Added", &plain(&diff.added));
-    group("Changed", &plain(&diff.changed));
-    group("Kept", &kept);
-    group("Unchanged", &plain(&diff.unchanged));
+    group("Added", &diff.added);
+    group("Changed", &diff.changed);
+    let kept_bytes: u64 = diff.kept.iter().map(|kept| kept.file.size).sum();
+    println!("Kept: {} files, {}", diff.kept.len(), bytes(kept_bytes));
+    for kept in diff.kept_by_entry() {
+        println!("  {}  {}, {}", kept.entry, bytes(kept.bytes), kept.reason);
+    }
+    group("Unchanged", &diff.unchanged);
     println!(
         "To download: {} files, {}",
         diff.added.len() + diff.changed.len(),
@@ -129,11 +122,11 @@ fn print_diff(diff: &Diff) {
     );
 }
 
-/// A heading with the count and size, then one line per file with an optional note.
-fn group(title: &str, rows: &[(LockedFile, String)]) {
-    let total: u64 = rows.iter().map(|(file, _)| file.size).sum();
-    println!("{title}: {} files, {}", rows.len(), bytes(total));
-    for (file, note) in rows {
-        println!("  {}  {}{note}", file.path, bytes(file.size));
+/// A heading with the count and size, then one line per file.
+fn group(title: &str, files: &[LockedFile]) {
+    let total: u64 = files.iter().map(|file| file.size).sum();
+    println!("{title}: {} files, {}", files.len(), bytes(total));
+    for file in files {
+        println!("  {}  {}", file.path, bytes(file.size));
     }
 }
