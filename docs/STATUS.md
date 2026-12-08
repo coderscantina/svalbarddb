@@ -27,7 +27,7 @@ None.
 
 ## Waiting on Mike
 
-- Push `main`: the gpui design draft ([docs/design.md](design.md), merged locally as e6422b5) has 8 open questions with recommendations. Decide whether to fix the repair bug: `svalbard verify` never marks bad files pending, so `svalbard sync` does not repair them (crates/core/src/sync/mod.rs skips non-pending files).
+- The gpui design draft ([docs/design.md](design.md)) has 8 open questions with recommendations, and wants a `design-variants` pass before code.
 - Deploy the licensing stack (delayed payments, `metadata.product` check, device ids) after the webhook secret is set. The cloud catalog's five web runners carry their `open` URLs since 2026-12-08.
 - Run `svalbard host` on a Windows or Linux machine with a discrete GPU as the second M02 reference host.
 - Production keys (key id `2026-1`) are in Secrets Manager and Bitwarden; delete the copies left in the macOS login Keychain when ready.
