@@ -7,7 +7,7 @@ use svalbard_core::host::{self, Overrides};
 use svalbard_core::license::{self, Access};
 use svalbard_core::plan::{self, Hidden, Input, Item, Outcome, Pick, Plan, Suggestion};
 use svalbard_core::{storage, trust};
-use svalbard_schema::{Catalog, HostProfile, Platform, Selection, Storage, Timestamp};
+use svalbard_schema::{Catalog, HostProfile, Platform, Selection, Slot, Storage, Timestamp};
 
 use crate::host::{kebab, kebab_name, read_catalog};
 
@@ -134,14 +134,14 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
 }
 
 /// Fails naming every entry on the plan, selected or added as a runner, that the catalog
-/// does not mark redistributable.
+/// does not mark redistributable. The `chat-uncensored` slot never ships on prebuilt drives
+/// ([0011](../decisions/0011-uncensored-slot.md)), even if an entry in it were marked so.
 fn refuse_non_redistributable(plan: &Plan, catalog: &Catalog) -> anyhow::Result<()> {
     let mut ids: Vec<&str> = Vec::new();
     for file in &plan.files {
-        let blocked = catalog
-            .entries
-            .iter()
-            .any(|entry| entry.id == file.entry && !entry.redistributable);
+        let blocked = catalog.entries.iter().any(|entry| {
+            entry.id == file.entry && (!entry.redistributable || entry.slot == Slot::ChatUncensored)
+        });
         if blocked && !ids.contains(&file.entry.as_str()) {
             ids.push(&file.entry);
         }

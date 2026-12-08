@@ -5,7 +5,7 @@ summary = "Uncensored image model. The upstream repo is gone."
 tier = "pro"
 license = "Apache-2.0"
 license_url = "https://huggingface.co/lodestones/Chroma1-HD/blob/main/LICENSE"
-redistributable = true
+redistributable = false
 upstream = "https://huggingface.co/lodestones/Chroma1-HD"
 status = "vanished"
 

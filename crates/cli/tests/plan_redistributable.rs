@@ -46,6 +46,13 @@ fn refuses_an_entry_that_is_not_redistributable() {
 }
 
 #[test]
+fn refuses_the_uncensored_image_model() {
+    let output = plan("plan-uncensored", "chroma1-hd");
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("chroma1-hd"));
+}
+
+#[test]
 fn passes_a_redistributable_selection() {
     let output = plan("plan-passed", "qwen3.8-4b");
     assert!(
